@@ -9,13 +9,13 @@ BookNest 是开源电子书管理工具，提供 Windows、macOS 桌面版（本
 
 > **来源与署名**：本仓库（<https://github.com/aimajuly/booknest>）是基于 MIT 许可的 [lyx5710317/zlibrary-no-public](https://github.com/lyx5710317/zlibrary-no-public)（ZlibraryNo）及早期下载引擎基线（[lcyy052/Zlib-downloader-public](https://github.com/lcyy052/Zlib-downloader-public/tree/7ab047e6436e9f61d8597823987aa5a6f44ed1f9)）改造的非官方修改版，原版权声明保留在 `LICENSE`，第三方组件与许可证见 `THIRD_PARTY_NOTICES.md`，授权核对与改动概览见 [docs/PROVENANCE.md](docs/PROVENANCE.md)。仓库不包含站点地址、账号密码、Cookie、密钥或个人书库数据。
 
-**[桌面 1.2.0（书巢本地定制版）](docs/RELEASE_1.2.0.md)**　2026 年 12 月 22 日
+**[桌面 1.2.0（书巢本地定制版）](https://github.com/aimajuly/booknest/releases/tag/v1.2.0)**　2026 年 12 月 22 日
 
-| [Windows x64 · EXE](docs/RELEASE_1.2.0.md) | macOS Apple Silicon · DMG | 源码导出包 |
+| [Windows x64 · EXE](https://github.com/aimajuly/booknest/releases/download/v1.2.0/BookNest-1.2.0-windows-x64-setup.exe) | [源码导出包](https://github.com/aimajuly/booknest/releases/download/v1.2.0/booknest-local-library-source-1.2.0.zip) | [SHA-256 校验文件](https://github.com/aimajuly/booknest/releases/download/v1.2.0/SHA256SUMS.txt) |
 | :---: | :---: | :---: |
-| `out/make/squirrel.windows/x64/BookNest-Setup.exe`（未签名，约 318 MiB） | 需在 macOS 上运行 `npm run desktop:make -- --arch=arm64` | `release/` 下的干净导出目录与 ZIP |
+| 未签名，约 318 MiB | 约 13 MiB | 安装包与源码包摘要 |
 
-本版为本地构建的桌面验证版；GitHub Release 附件与 `SHA256SUMS.txt` 在同步到 GitHub 仓库后上传。上一上游版本说明见 [docs/RELEASE_1.1.18.md](docs/RELEASE_1.1.18.md)。
+本版 Windows x64 验证包已上传至 GitHub Release；macOS DMG 需在 macOS 主机运行 `npm run desktop:make -- --arch=arm64` 构建。上一上游版本说明见 [docs/RELEASE_1.1.18.md](docs/RELEASE_1.1.18.md)。
 
 ![BookNest 桌面书库的网格视图，显示 17 本藏书、格式筛选和传书入口](docs/images/readme-library.png)
 
@@ -260,4 +260,4 @@ npm run desktop:make -- --arch=x64
 
 macOS 将打包参数改成 `--arch=arm64`。桌面和浏览器验收使用隔离数据。 [贡献与截图复现](CONTRIBUTING.md) · [桌面开发](docs/DESKTOP_DEVELOPMENT.md) · [转换、AI 和 MCP 开发文档](docs/CONVERSION_AI_MCP_DEVELOPMENT.md) · [发布指南](docs/RELEASING.md)
 
-项目采用 [MIT 许可证](LICENSE)。代码来源与第三方组件见[许可说明](THIRD_PARTY_NOTICES.md)。 [问题反馈](https://github.com/booknest/booknest/issues)
+项目采用 [MIT 许可证](LICENSE)。代码来源与第三方组件见[许可说明](THIRD_PARTY_NOTICES.md)。 [问题反馈](https://github.com/aimajuly/booknest/issues)
