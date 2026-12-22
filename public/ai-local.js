@@ -1,0 +1,721 @@
+import { mcpClients, configurationText } from './mcp-clients.js';
+import { confirmAction } from './confirm-dialog.js';
+import { openConversionTask } from './conversion.js';
+
+const mcpPanel = document.querySelector('#ai-mcp-pane');
+const mcpStatus = document.querySelector('#mcp-status');
+const mcpToggle = document.querySelector('#mcp-toggle');
+const mcpTest = document.querySelector('#mcp-test');
+const mcpRefresh = document.querySelector('#mcp-refresh');
+const mcpActivity = document.querySelector('#mcp-activity');
+const mcpBridgeCheck = document.querySelector('#mcp-bridge-check');
+const mcpAgentCheck = document.querySelector('#mcp-agent-check');
+const mcpAgentActivity = document.querySelector('#mcp-agent-activity');
+const mcpAgentCalls = document.querySelector('#mcp-agent-calls');
+const mcpActivityButton = document.querySelector('#mcp-activity-button');
+const mcpShowActivity = document.querySelector('#mcp-show-activity');
+const mcpSidebarSummary = document.querySelector('#mcp-sidebar-summary');
+const mcpPopover = document.querySelector('#mcp-activity-popover');
+const mcpPopoverStatus = document.querySelector('#mcp-popover-status');
+const mcpPopoverAgentSection = document.querySelector('#mcp-popover-agent-section');
+const mcpPopoverAgents = document.querySelector('#mcp-popover-agents');
+const mcpPopoverCalls = document.querySelector('#mcp-popover-calls');
+const mcpPopoverEmpty = document.querySelector('#mcp-popover-empty');
+const mcpPopoverCopy = document.querySelector('#mcp-popover-copy');
+const mcpPopoverClear = document.querySelector('#mcp-popover-clear');
+const mcpPopoverFeedback = document.querySelector('#mcp-popover-feedback');
+const mcpPermissions = document.querySelector('#mcp-permissions');
+const permissionInputs = [...mcpPermissions.querySelectorAll('input[type="checkbox"]')];
+const mcpSavePermissions = document.querySelector('#mcp-save-permissions');
+const mcpSetup = document.querySelector('#mcp-setup');
+const mcpToolCount = document.querySelector('#mcp-tool-count');
+const mcpToolGroups = document.querySelector('#mcp-tool-groups');
+const mcpClientTable = document.querySelector('#mcp-client-table');
+const mcpClientConfigTitle = document.querySelector('#mcp-client-config-title');
+const mcpConfig = document.querySelector('#mcp-config');
+const mcpClientHint = document.querySelector('#mcp-client-hint');
+const mcpClientDocs = document.querySelector('#mcp-client-docs');
+const mcpCopy = document.querySelector('#mcp-copy');
+const mcpSampleType = document.querySelector('#mcp-sample-type');
+const mcpSample = document.querySelector('#mcp-sample');
+const mcpCopySample = document.querySelector('#mcp-copy-sample');
+const modelPanel = document.querySelector('#ai-model-pane');
+const jupiterModelName = modelPanel.querySelector('#jupiter-model-name').textContent;
+const jupiterModelEnabled = modelPanel.querySelector('#jupiter-model-enabled');
+const jupiterModelState = modelPanel.querySelector('#jupiter-model-state');
+const jupiterModelDetails = modelPanel.querySelector('#jupiter-model-details');
+const jupiterModelStatus = modelPanel.querySelector('#jupiter-model-status');
+const jupiterModelProgress = modelPanel.querySelector('#jupiter-model-progress');
+const jupiterModelDownload = modelPanel.querySelector('#jupiter-model-download');
+const jupiterModelDownloadLabel = jupiterModelDownload.querySelector('span');
+const jupiterModelActions = modelPanel.querySelector('#jupiter-model-actions');
+const jupiterModelPause = modelPanel.querySelector('#jupiter-model-pause');
+const jupiterModelRemove = modelPanel.querySelector('#jupiter-model-remove');
+const megabytes = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
+const mcpTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' });
+const mcpToolLabels = new Map([
+  ['get_app_capabilities', '查看可用功能'], ['search_library', '查询书库'], ['get_library_book', '查看书籍详情'],
+  ['preview_conversion', '提交试转'], ['submit_conversion', '提交转换'], ['cancel_conversion', '请求取消转换'],
+  ['get_conversion_job', '查询转换任务'], ['list_conversion_jobs', '查找转换任务'],
+  ['list_download_jobs', '查找下载任务'], ['get_download_job', '查询下载任务'],
+  ['search_source_books', '联网找书'], ['get_source_search', '查看版本候选'], ['enqueue_download', '提交下载'],
+  ['list_calibreno_handoffs', '查看发送记录'], ['get_calibreno_handoff', '查询发送或回执'], ['send_to_calibreno', '发送到 CalibreNo'],
+]);
+const mcpOutcomes = new Map([['succeeded', '调用成功'], ['failed', '调用失败'], ['denied', '权限不足']]);
+const conversionStatuses = new Map([
+  ['queued', '任务排队中'], ['running', '任务运行中'], ['completed', '任务已完成'],
+  ['failed', '任务失败'], ['cancelled', '任务已取消'], ['interrupted', '任务已中断'],
+]);
+const handoffStatuses = new Map([
+  ['sending', '正在发送'], ['published', '已送达待整理'], ['waiting', '待入库'], ['added', '已入库'],
+  ['duplicate', '已存在'], ['review', '待复核'], ['failed', '处理失败'],
+]);
+const mcpGroupIcons = { library: 'bookopen', conversion: 'replace', download: 'download', handoff: 'send' };
+const mcpAccessLabels = { available: '已授权', permission: '未授权', disabled: '暂不可用' };
+let mcp;
+let mcpClientType = 'mcpServers';
+let jupiterModel, jupiterModelRead, jupiterModelTimer, jupiterModelAction;
+let testingMcp = false;
+let permissionsEdited = false;
+let mcpReadRequest;
+let mcpReadPending = false;
+let activityRefresh, mcpSettingsRefresh;
+let activitySnapshot, activityRequest, activityAction, activityPending, activityUnavailable, mcpPopoverAnchor;
+let catalogSignature;
+
+async function request(url, payload, signal) {
+  const timeout = AbortSignal.timeout(payload === undefined ? 12_000 : 45_000);
+  const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const result = await fetch(url, payload === undefined ? {
+    signal: deadline,
+  } : {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-local-client': '1' }, body: JSON.stringify(payload), signal: deadline,
+  });
+  const data = await result.json().catch(() => null);
+  if (!result.ok || !data) throw new Error(data?.error || '暂时无法连接本地服务。');
+  return data;
+}
+
+function tableCell(row, tag, value) {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  row.append(element);
+  return element;
+}
+
+function renderToolCatalog() {
+  const catalog = mcp?.toolCatalog;
+  const signature = JSON.stringify(catalog ?? null);
+  if (signature === catalogSignature) return;
+  catalogSignature = signature;
+  mcpToolCount.textContent = catalog ? `Agent 可用 ${catalog.availableCount}/${catalog.totalCount}` : '等待工具目录';
+  mcpToolGroups.replaceChildren();
+  for (const group of catalog?.groups ?? []) {
+    const title = document.createElement('h4');
+    title.id = `mcp-tool-group-${group.id}`;
+    title.textContent = group.label;
+    const shell = document.createElement('div');
+    shell.className = 'mcp-table-shell';
+    const table = document.createElement('table');
+    table.className = 'mcp-table mcp-tool-table';
+    table.setAttribute('aria-labelledby', title.id);
+    const head = table.createTHead().insertRow();
+    for (const title of ['工具名', '用途', '授权状态']) tableCell(head, 'th', title).scope = 'col';
+    const body = table.createTBody();
+    for (const tool of group.tools) {
+      const row = body.insertRow();
+      row.dataset.mcpTool = tool.name;
+      row.dataset.mcpToolStatus = tool.status;
+      const name = tableCell(row, 'th');
+      name.scope = 'row';
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('class', 'ui-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.setAttribute('focusable', 'false');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', `/icons.svg#${mcpGroupIcons[group.id] || 'file'}`);
+      icon.append(use);
+      const code = document.createElement('code');
+      code.textContent = tool.name;
+      name.append(icon, code);
+      tableCell(row, 'td', tool.description);
+      const access = tableCell(row, 'td');
+      const status = document.createElement('span');
+      status.className = 'mcp-access-status';
+      status.textContent = mcpAccessLabels[tool.status] || '状态待确认';
+      access.append(status);
+      for (const option of tool.options ?? []) {
+        const scope = document.createElement('small');
+        scope.textContent = `${option.label} · ${mcpAccessLabels[option.status] || '状态待确认'}`;
+        access.append(scope);
+      }
+    }
+    shell.append(table);
+    mcpToolGroups.append(title, shell);
+  }
+}
+
+const mcpClientRows = Object.entries(mcpClients).map(([type, client]) => {
+  const row = mcpClientTable.tBodies[0].insertRow();
+  row.dataset.mcpClient = type;
+  tableCell(row, 'th', client.name).scope = 'row';
+  tableCell(row, 'td', client.location);
+  const actions = tableCell(row, 'td');
+  const buttons = document.createElement('div');
+  buttons.className = 'settings-actions mcp-client-actions';
+  const configure = tableCell(buttons, 'button', '查看配置');
+  configure.type = 'button';
+  configure.className = 'button small mcp-client-configure';
+  configure.setAttribute('aria-controls', 'mcp-setup');
+  configure.addEventListener('click', () => {
+    mcpClientType = type;
+    renderConfiguration();
+    mcpSetup.scrollIntoView({ block: 'nearest' });
+  });
+  const copy = tableCell(buttons, 'button', '复制配置');
+  copy.type = 'button';
+  copy.className = 'button small mcp-client-copy';
+  copy.addEventListener('click', () => {
+    mcpClientType = type;
+    renderConfiguration();
+    void copyMcpText(mcpConfig, ` ${client.name} 配置`);
+  });
+  actions.append(buttons);
+  return { type, configure, copy };
+});
+
+function renderConfiguration() {
+  const server = mcp?.ready && mcp.configuration?.mcpServers?.booknest;
+  const client = mcpClients[mcpClientType];
+  const hint = client.hint + (server && mcpClientType === 'trae-cn' && /\s/u.test(server.command)
+    ? ' TRAE 的本地命令路径要求无空格，请使用安装路径无空格的桌面版配置。' : '');
+  mcpClientConfigTitle.textContent = client.name;
+  mcpClientHint.textContent = hint;
+  mcpClientHint.hidden = !hint;
+  mcpClientDocs.hidden = !client.docs;
+  if (client.docs) mcpClientDocs.href = client.docs;
+  else mcpClientDocs.removeAttribute('href');
+  const config = server ? configurationText(server, client) : '';
+  if (mcpConfig.value !== config) mcpConfig.value = config;
+  mcpCopy.disabled = !server;
+  for (const { type, configure, copy } of mcpClientRows) {
+    configure.disabled = copy.disabled = testingMcp || !server;
+    configure.setAttribute('aria-expanded', String(Boolean(server && type === mcpClientType)));
+  }
+}
+
+function renderSamples() {
+  const { libraryRead, taskRead, previewText, conversionWrite, downloadRead, handoffRead, sourceSearch, downloadWrite, handoffWrite } = mcp?.permissions || {};
+  const prompts = {
+    capabilities: '请调用 BookNest 的 get_app_capabilities 工具，告诉我当前可以使用哪些书库和转换操作。',
+    search: libraryRead && '请在我的 BookNest 书库查找《论语》，列出匹配的书名、作者和格式。',
+    workflow: libraryRead && taskRead && conversionWrite && ('请在我的 BookNest 书库查找《论语》的 PDF。找到后按本地规则试转第 2 到 4 页，'
+      + (previewText ? '读出试转摘要，' : '告诉我任务状态和桌面上的查看位置，') + '等我确认后再转全书。'),
+    history: taskRead && '请找出 BookNest 最近的转换任务，告诉我书名、当前进度和桌面队列中的任务编号。任务完成后告诉我输出结果在哪里。',
+    'delivery-status': (downloadRead || handoffRead) && ['请在 BookNest 查询', downloadRead ? '最近的下载任务' : '',
+      downloadRead && handoffRead ? '和' : '', handoffRead ? 'CalibreNo 发送及入库回执' : '', '，告诉我当前状态。'].join(''),
+    'delivery-workflow': sourceSearch && downloadRead && downloadWrite && handoffRead && handoffWrite
+      && '请在 BookNest 查找《论语》的中文 EPUB，列出可用版本供我选择。等我选定后再下载并发送到 CalibreNo，回报发送和入库状态。',
+  };
+  for (const option of mcpSampleType.options) option.disabled = !prompts[option.value];
+  if (!prompts[mcpSampleType.value]) mcpSampleType.value = 'capabilities';
+  mcpSample.value = prompts[mcpSampleType.value];
+}
+
+function permissionsValue() {
+  const values = Object.fromEntries(permissionInputs.map(input => [input.name, input.checked]));
+  if (!values.taskRead) values.previewText = false;
+  if (!values.taskRead) values.pdfText = false;
+  return values;
+}
+
+function renderPermissions() {
+  mcpPermissions.hidden = !mcp?.available || !mcp.permissions;
+  if (mcpPermissions.hidden) return;
+  if (!permissionsEdited) for (const input of permissionInputs) input.checked = mcp.permissions[input.name] === true;
+  const taskRead = permissionsValue().taskRead;
+  for (const input of permissionInputs) {
+    const needsTaskRead = ['previewText', 'pdfText'].includes(input.name) && !taskRead;
+    if (needsTaskRead) input.checked = false;
+    input.disabled = testingMcp || needsTaskRead;
+  }
+  mcpSavePermissions.disabled = testingMcp || !permissionsEdited;
+}
+
+function checkedTime(value) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? ` · ${mcpTime.format(date)}` : '';
+}
+
+const agentName = entry => entry.clientName || '未报告名称的 Agent';
+
+function activityLabel(entry) {
+  const tool = mcpToolLabels.get(entry.tool) ?? entry.tool;
+  return entry.bookTitle ? `${tool}《${entry.bookTitle}》` : tool;
+}
+
+function activityOutcome(entry) {
+  if (entry.outcome === 'succeeded') {
+    if (entry.tool === 'enqueue_download' && entry.taskStatus === 'queued') return '已加入下载队列';
+    if (entry.tool === 'submit_conversion' && entry.taskStatus === 'queued') return '已加入转换队列';
+  }
+  return mcpOutcomes.get(entry.outcome);
+}
+
+function locateMcpActivity(entry) {
+  if (mcpPopover.matches(':popover-open')) mcpPopover.hidePopover();
+  if (entry.taskId) openConversionTask(entry.taskId);
+  else if (entry.handoffId || entry.handoffAttemptId) {
+    document.dispatchEvent(new CustomEvent('zlib:locate-calibreno-handoff', { detail: { id: entry.handoffId, attemptId: entry.handoffAttemptId } }));
+  } else document.dispatchEvent(new CustomEvent('zlib:locate-download', { detail: { id: entry.downloadJobId } }));
+}
+
+function renderMcpCallList(list, entries, compact = false) {
+  const signature = entries.map(entry => `${entry.id}:${entry.at}`).join(',');
+  if (signature === list.dataset.signature) return;
+  list.dataset.signature = signature;
+  const focused = list.contains(document.activeElement) && document.activeElement.closest('li')?.dataset.activityId;
+  list.replaceChildren(...entries.map(entry => {
+    const row = document.createElement('li');
+    row.dataset.activityId = entry.id;
+    const details = document.createElement('div');
+    const action = document.createElement('strong');
+    action.textContent = `${activityLabel(entry)} · ${activityOutcome(entry)}`;
+    const meta = document.createElement('p');
+    meta.textContent = [
+      `${agentName(entry)}${checkedTime(entry.at)}`, !compact && `${entry.durationMs} ms`,
+      handoffStatuses.get(entry.handoffState) || (!compact && conversionStatuses.get(entry.taskStatus)),
+    ].filter(Boolean).join(' · ');
+    details.append(action, meta);
+    row.append(details);
+    if (entry.taskId || entry.downloadJobId || entry.handoffId || entry.handoffAttemptId) {
+      const locate = document.createElement('button');
+      locate.type = 'button';
+      locate.className = 'button small';
+      locate.textContent = entry.taskId ? '定位任务' : entry.handoffId || entry.handoffAttemptId ? '查看回执' : '定位下载';
+      locate.addEventListener('click', () => locateMcpActivity(entry));
+      row.append(locate);
+    }
+    return row;
+  }));
+  if (focused) list.querySelector(`[data-activity-id="${CSS.escape(focused)}"] button`)?.focus({ preventScroll: true });
+}
+
+function renderMcpActivity() {
+  const history = activitySnapshot ?? mcp;
+  const entries = history?.ready ? history.agentActivity ?? [] : [];
+  mcpAgentCheck.hidden = entries.length > 0;
+  mcpAgentActivity.hidden = !entries.length;
+  if (isAiPaneVisible(mcpPanel)) renderMcpCallList(mcpAgentCalls, entries);
+
+  const activity = activitySnapshot;
+  const activeCalls = !activityUnavailable && activity?.ready ? activity.activeCalls ?? [] : [];
+  const agents = !activityUnavailable && activity?.ready ? activity.agents ?? [] : [];
+  const busy = activeCalls.length > 0;
+  const busyNames = [...new Set(activeCalls.map(agentName))];
+  const working = busyNames.length === 1 ? `${busyNames[0]} 正在操作` : `${busyNames.length} 个 Agent 正在操作`;
+  const status = activityUnavailable ? '暂时无法读取状态' : busy ? working : !activity?.ready
+    ? activity?.enabled ? '连接暂不可用' : '本地 MCP 未启用' : agents.length ? '空闲' : '等待 Agent 调用';
+  mcpActivityButton.hidden = !activity?.available;
+  mcpShowActivity.disabled = !(activity?.available || mcp?.available);
+  mcpActivityButton.dataset.active = String(busy);
+  const label = busy ? working : `MCP 活动 · ${status}`;
+  mcpActivityButton.title = label;
+  mcpActivityButton.setAttribute('aria-label', label);
+  mcpSidebarSummary.hidden = !busy;
+  if (mcpSidebarSummary.textContent !== (busy ? working : '')) mcpSidebarSummary.textContent = busy ? working : '';
+  mcpPopover.dataset.active = String(busy);
+  if (mcpPopoverStatus.textContent !== status) mcpPopoverStatus.textContent = status;
+  if (!mcpPopover.matches(':popover-open')) return;
+
+  mcpPopoverCopy.disabled = !activity?.ready || Boolean(activityAction);
+  mcpPopoverClear.disabled = !entries.length || Boolean(activityAction);
+  mcpPopoverEmpty.hidden = Boolean(entries.length);
+  mcpPopoverAgentSection.hidden = !agents.length;
+  mcpPopoverAgents.replaceChildren(...agents.map(agent => {
+    const row = document.createElement('li');
+    row.dataset.active = String(agent.active > 0);
+    const title = document.createElement('strong');
+    title.textContent = agentName(agent);
+    const description = document.createElement('p');
+    const calls = activeCalls.filter(call => call.clientName === agent.clientName).map(activityLabel);
+    description.textContent = calls.length ? calls.join(' · ') : `最近调用${checkedTime(agent.lastAt)}`;
+    row.append(title, description);
+    return row;
+  }));
+  renderMcpCallList(mcpPopoverCalls, entries.slice(0, 8), true);
+  positionMcpActivity();
+}
+
+function renderMcp(message) {
+  mcpStatus.textContent = message || mcp?.error || (mcp?.ready
+    ? '本地 MCP 已启用。使用 Agent 时请保持本应用运行。'
+    : mcp?.available ? '启用后可让本机 Agent 使用已授权的书库和转换工具。' : '本地 MCP 由桌面版提供。');
+  mcpToggle.textContent = mcp?.enabled ? '关闭本地 MCP' : '启用本地 MCP';
+  mcpToggle.disabled = testingMcp || !mcp?.available;
+  mcpTest.disabled = testingMcp || !mcp?.ready;
+  mcpRefresh.disabled = testingMcp;
+  mcpActivity.hidden = !mcp?.ready;
+  mcpSetup.hidden = !mcp?.ready;
+  const bridge = mcp?.lastBridgeTest;
+  mcpBridgeCheck.textContent = bridge
+    ? `${bridge.ok ? `本机桥接测试通过 · ${bridge.toolCount} 项工具` : '本机桥接测试失败'}${checkedTime(bridge.at)}`
+    : '本机桥接尚未测试。';
+  const agent = mcp?.lastAgentCall;
+  mcpAgentCheck.textContent = agent
+    ? `最近 Agent 调用成功 · ${agent.clientName || '未报告客户端名称'} · ${agent.tool}${checkedTime(agent.at)}`
+    : '本次启动尚未收到 Agent 调用。在客户端运行试用指令后可刷新查看。';
+  renderMcpActivity();
+  renderPermissions();
+  renderToolCatalog();
+  renderConfiguration();
+  renderSamples();
+}
+
+function isAiPaneVisible(panel) {
+  if (document.hidden || panel.hidden) return false;
+  for (let node = panel.parentElement; node; node = node.parentElement) if (node.hidden) return false;
+  return true;
+}
+
+function positionMcpActivity() {
+  if (!mcpPopoverAnchor || !mcpPopover.matches(':popover-open')) return;
+  const box = mcpPopoverAnchor.getBoundingClientRect();
+  const above = box.top > innerHeight / 2;
+  const left = Math.max(8, Math.min(box.left, innerWidth - mcpPopover.offsetWidth - 8));
+  mcpPopover.style.left = `${left}px`;
+  mcpPopover.style.top = above ? 'auto' : `${box.bottom + 6}px`;
+  mcpPopover.style.bottom = above ? `${innerHeight - box.top + 6}px` : 'auto';
+  mcpPopover.style.maxHeight = `${(above ? box.top : innerHeight - box.bottom) - 14}px`;
+}
+
+function popoverFeedback(message, error = false) {
+  mcpPopoverFeedback.hidden = !message;
+  mcpPopoverFeedback.textContent = message;
+  mcpPopoverFeedback.dataset.error = String(error);
+}
+
+for (const button of [mcpActivityButton, mcpShowActivity]) {
+  button.addEventListener('click', () => {
+    if (mcpPopover.matches(':popover-open')) {
+      mcpPopover.hidePopover();
+      return;
+    }
+    mcpPopoverAnchor = button;
+    popoverFeedback('');
+    mcpPopover.showPopover({ source: button });
+    renderMcpActivity();
+    document.querySelector('#mcp-popover-title').focus({ preventScroll: true });
+    scheduleMcpActivity();
+  });
+}
+mcpPopover.addEventListener('beforetoggle', event => {
+  const open = event.newState === 'open';
+  for (const button of [mcpActivityButton, mcpShowActivity]) {
+    button.setAttribute('aria-expanded', String(open && button === mcpPopoverAnchor));
+  }
+});
+window.addEventListener('resize', positionMcpActivity);
+window.addEventListener('scroll', positionMcpActivity, { capture: true, passive: true });
+document.querySelector('#mcp-popover-settings').addEventListener('click', () => {
+  mcpPopover.hidePopover();
+  document.dispatchEvent(new CustomEvent('zlib:open-ai-settings', { detail: { section: 'mcp' } }));
+});
+
+function scheduleMcpActivity() {
+  if (document.hidden || activityRefresh) return;
+  activityRefresh = setTimeout(() => {
+    activityRefresh = undefined;
+    void refreshMcpActivity();
+  }, 80);
+}
+
+async function refreshMcpActivity() {
+  if (document.hidden) return;
+  if (activityRequest || activityAction === 'clear') {
+    activityPending = true;
+    return;
+  }
+  const read = new AbortController();
+  activityRequest = read;
+  activityPending = false;
+  try {
+    const snapshot = await request('/api/mcp/activity', undefined, read.signal);
+    if (!read.signal.aborted) {
+      activitySnapshot = snapshot;
+      activityUnavailable = false;
+      renderMcpActivity();
+    }
+  } catch {
+    if (!read.signal.aborted) {
+      activityUnavailable = true;
+      renderMcpActivity();
+    }
+  } finally {
+    activityRequest = null;
+    if (activityPending) scheduleMcpActivity();
+  }
+}
+
+mcpPopoverClear.addEventListener('click', async () => {
+  if (activityAction) return;
+  activityAction = 'clear';
+  activityRequest?.abort();
+  popoverFeedback('');
+  renderMcpActivity();
+  try {
+    activitySnapshot = await request('/api/mcp/activity/clear', {});
+    activityUnavailable = false;
+    popoverFeedback('已清除活动。');
+  } catch (error) { popoverFeedback(error.message, true); }
+  finally {
+    activityAction = undefined;
+    renderMcpActivity();
+    if (activityPending) scheduleMcpActivity();
+  }
+});
+
+mcpPopoverCopy.addEventListener('click', async () => {
+  if (activityAction) return;
+  activityAction = 'copy';
+  popoverFeedback('');
+  renderMcpActivity();
+  try {
+    const snapshot = await request('/api/mcp');
+    const server = snapshot.configuration?.mcpServers?.booknest;
+    if (!snapshot.ready || !server) throw new Error('请先启用本地 MCP。');
+    await navigator.clipboard.writeText(configurationText(server, mcpClients[mcpClientType]));
+    popoverFeedback(`已复制 ${mcpClients[mcpClientType].name} 配置。`);
+  } catch (error) {
+    popoverFeedback(error.name === 'NotAllowedError' ? '请前往 MCP 设置复制配置。' : error.message, true);
+  } finally {
+    activityAction = undefined;
+    renderMcpActivity();
+  }
+});
+
+function renderJupiterModel(message, error = false) {
+  const { state, version, bytes, enabled = false, receivedBytes = 0 } = jupiterModel || {};
+  const downloading = state === 'downloading';
+  const installed = state === 'installed';
+  const size = bytes > 0 && `${megabytes.format(bytes / 1_000_000)} MB`;
+  const received = `${megabytes.format(receivedBytes / 1_000_000)} MB`;
+  const downloadSize = bytes > 0 && `下载约 ${megabytes.format(Math.round(bytes / 1_000_000))} MB`;
+  const description = [downloadSize, version && `版本 ${version}`].filter(Boolean).join(' · ');
+  if (jupiterModelDetails.textContent !== description) jupiterModelDetails.textContent = description;
+  jupiterModelDetails.hidden = !description;
+  const stateLabel = {
+    available: '尚未安装', installed: `已安装 · ${enabled ? '已启用' : '未启用'}`,
+    downloading: '下载中', paused: '已暂停', unavailable: '暂不可用', failed: '下载失败',
+  }[state] || '读取状态…';
+  if (jupiterModelState.textContent !== stateLabel) jupiterModelState.textContent = stateLabel;
+  jupiterModelEnabled.checked = Boolean(installed && enabled);
+  jupiterModelEnabled.disabled = Boolean(jupiterModelAction || !installed || !jupiterModel?.available);
+  jupiterModelEnabled.title = installed ? (enabled ? '关闭 PDF 注释识别' : '启用 PDF 注释识别') : '安装模型后可启用';
+
+  const status = {
+    downloading: `已下载 ${received}${size ? ` / ${size}` : ''}`, paused: `已暂停 · 已下载 ${received}`,
+    unavailable: jupiterModel?.error || '当前构建暂未提供此模型下载。',
+    failed: jupiterModel?.error || '模型下载失败，可以重试。',
+  }[state] || '';
+  jupiterModelStatus.hidden = !(message || status);
+  if (jupiterModelStatus.textContent !== (message || status)) jupiterModelStatus.textContent = message || status;
+  jupiterModelStatus.classList.toggle('danger-text', error || state === 'failed');
+  jupiterModelProgress.hidden = !downloading && state !== 'paused';
+  if (size) {
+    jupiterModelProgress.max = bytes;
+    jupiterModelProgress.value = Math.min(bytes, receivedBytes);
+  } else jupiterModelProgress.removeAttribute('value');
+
+  jupiterModelDownload.hidden = installed || downloading;
+  jupiterModelDownload.disabled = Boolean(jupiterModelAction || !jupiterModel?.available || !['available', 'paused', 'failed'].includes(state));
+  jupiterModelDownloadLabel.textContent = state === 'paused' ? '继续下载' : state === 'failed' ? '重试下载' : '下载模型';
+  jupiterModelPause.hidden = !downloading;
+  jupiterModelPause.disabled = Boolean(jupiterModelAction);
+  jupiterModelRemove.hidden = !installed && !(receivedBytes > 0 && ['paused', 'failed'].includes(state));
+  jupiterModelRemove.disabled = Boolean(jupiterModelAction);
+  jupiterModelRemove.textContent = installed ? '移除已下载模型' : '清除下载进度';
+  jupiterModelActions.hidden = jupiterModelRemove.hidden;
+}
+
+function updateJupiterModel(snapshot) {
+  const before = jupiterModel;
+  jupiterModel = snapshot;
+  if (before?.state !== snapshot.state || before?.enabled !== snapshot.enabled) {
+    const { state, enabled } = snapshot;
+    document.dispatchEvent(new CustomEvent('zlib:jupiter-model-change', { detail: { state, enabled } }));
+  }
+}
+
+function scheduleJupiterModelRefresh() {
+  clearTimeout(jupiterModelTimer);
+  if (jupiterModel?.state === 'downloading' && isAiPaneVisible(modelPanel)) {
+    jupiterModelTimer = setTimeout(() => void refreshJupiterModel(), 900);
+  }
+}
+
+async function refreshJupiterModel() {
+  if (jupiterModelRead || jupiterModelAction || !isAiPaneVisible(modelPanel)) return;
+  const read = new AbortController();
+  jupiterModelRead = read;
+  try {
+    const result = await request('/api/jupiter/model', undefined, read.signal);
+    if (!read.signal.aborted) { updateJupiterModel(result); renderJupiterModel(); }
+  } catch (error) {
+    if (!read.signal.aborted) renderJupiterModel(error.message, true);
+  } finally {
+    if (jupiterModelRead === read) {
+      jupiterModelRead = undefined;
+      scheduleJupiterModelRefresh();
+    }
+  }
+}
+
+async function actJupiterModel(action, message, payload = {}) {
+  if (jupiterModelAction) return;
+  jupiterModelAction = action;
+  jupiterModelRead?.abort();
+  clearTimeout(jupiterModelTimer);
+  renderJupiterModel(message);
+  let error;
+  try { updateJupiterModel(await request(`/api/jupiter/model/${action}`, payload)); }
+  catch (failure) {
+    error = failure.message;
+    if (action === 'enabled') {
+      const saved = await request('/api/jupiter/model').catch(() => null);
+      if (saved) {
+        updateJupiterModel(saved);
+        if (saved.enabled === payload.enabled) error = undefined;
+      }
+    }
+  } finally {
+    jupiterModelAction = undefined;
+    renderJupiterModel(error, Boolean(error));
+    scheduleJupiterModelRefresh();
+  }
+}
+
+async function refreshMcp() {
+  if (!isAiPaneVisible(mcpPanel)) return;
+  if (testingMcp || mcpReadRequest) {
+    mcpReadPending = true;
+    return;
+  }
+  mcpReadPending = false;
+  const read = new AbortController();
+  mcpReadRequest = read;
+  try {
+    const result = await request('/api/mcp', undefined, read.signal);
+    if (!read.signal.aborted) { mcp = result; renderMcp(); }
+  } catch (error) {
+    if (!read.signal.aborted) renderMcp(error.message);
+  } finally {
+    if (mcpReadRequest === read) {
+      mcpReadRequest = null;
+      if (mcpReadPending && !testingMcp) void refreshMcp();
+    }
+  }
+}
+
+async function actMcp(message, action) {
+  if (testingMcp) return;
+  testingMcp = true;
+  mcpReadRequest?.abort();
+  renderMcp(message);
+  let nextMessage;
+  try { nextMessage = await action(); }
+  catch (error) { nextMessage = error.message; }
+  finally {
+    testingMcp = false;
+    renderMcp(nextMessage);
+    if (mcpReadPending) void refreshMcp();
+  }
+}
+
+function refreshVisibleAiPane() {
+  scheduleMcpActivity();
+  if (isAiPaneVisible(modelPanel)) void refreshJupiterModel();
+  else {
+    clearTimeout(jupiterModelTimer);
+    jupiterModelRead?.abort();
+    jupiterModelRead = undefined;
+  }
+  if (isAiPaneVisible(mcpPanel)) void refreshMcp();
+  else {
+    clearTimeout(mcpSettingsRefresh);
+    mcpSettingsRefresh = undefined;
+    mcpReadPending = false;
+    mcpReadRequest?.abort();
+    mcpReadRequest = null;
+  }
+}
+
+document.addEventListener('zlib:ai-settings-change', refreshVisibleAiPane);
+window.addEventListener('focus', refreshVisibleAiPane);
+document.addEventListener('visibilitychange', refreshVisibleAiPane);
+jupiterModelEnabled.addEventListener('change', () => {
+  if (jupiterModelEnabled.disabled) return;
+  const enabled = jupiterModelEnabled.checked;
+  void actJupiterModel('enabled', '正在保存启用状态…', { enabled });
+});
+jupiterModelDownload.addEventListener('click', () => void actJupiterModel('download', '正在开始下载模型…'));
+jupiterModelPause.addEventListener('click', () => void actJupiterModel('pause', '正在暂停下载…'));
+jupiterModelRemove.addEventListener('click', async () => {
+  if (jupiterModel?.state === 'installed' && !await confirmAction({
+    title: '移除本地语义模型？',
+    message: `移除已下载的 ${jupiterModelName} 后需要重新下载才能再次使用。`,
+    confirmText: '移除模型',
+    tone: 'danger',
+  })) return;
+  void actJupiterModel('remove', '正在移除模型…');
+});
+window.addEventListener('mcp:activity', () => {
+  scheduleMcpActivity();
+  if (!mcpSettingsRefresh && isAiPaneVisible(mcpPanel)) {
+    mcpSettingsRefresh = setTimeout(() => {
+      mcpSettingsRefresh = undefined;
+      void refreshMcp();
+    }, 250);
+  }
+});
+mcpActivityButton.addEventListener('focus', scheduleMcpActivity);
+scheduleMcpActivity();
+mcpSampleType.addEventListener('change', renderSamples);
+mcpRefresh.addEventListener('click', () => void refreshMcp());
+mcpToggle.addEventListener('click', () => void actMcp('正在保存 MCP 设置…', async () => {
+  const enabled = !mcp.enabled;
+  const withPermissions = enabled && permissionsEdited;
+  mcp = await request('/api/mcp/settings', { enabled, ...(withPermissions && { permissions: permissionsValue() }) });
+  if (withPermissions) permissionsEdited = false;
+}));
+mcpPermissions.addEventListener('change', () => {
+  permissionsEdited = true;
+  renderPermissions();
+});
+mcpPermissions.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!permissionsEdited) return;
+  void actMcp('正在保存 Agent 权限…', async () => {
+    mcp = await request('/api/mcp/settings', { enabled: mcp.enabled, permissions: permissionsValue() });
+    permissionsEdited = false;
+    return '已保存 Agent 权限。需要时可在客户端刷新工具列表。';
+  });
+});
+mcpTest.addEventListener('click', () => void actMcp('正在测试本机桥接…', async () => {
+  try {
+    const result = await request('/api/mcp/test', {});
+    return `本机桥接连接成功，已发现 ${result.toolCount} 项工具。`;
+  } finally { mcp = await request('/api/mcp').catch(() => mcp); }
+}));
+async function copyMcpText(field, label) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    mcpStatus.textContent = `已复制${label}。`;
+  } catch {
+    field.focus();
+    field.select();
+    mcpStatus.textContent = `已选中${label}，可以直接复制。`;
+  }
+}
+mcpCopy.addEventListener('click', () => void copyMcpText(mcpConfig, ' MCP 配置'));
+mcpCopySample.addEventListener('click', () => void copyMcpText(mcpSample, '试用指令'));

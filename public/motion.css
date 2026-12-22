@@ -1,0 +1,185 @@
+@charset "UTF-8";
+/* BookNest motion layer — 统一、克制、可关闭的动效
+   加载顺序：style.css → theme.css → motion.css
+   只做视觉反馈：不改变布局、不改变 hidden 语义、不改变 JS 时序。 */
+
+:root {
+  --bn-motion-press: 90ms;    /* 按下反馈 */
+  --bn-motion-fast: 150ms;    /* 悬停 / 状态色 */
+  --bn-motion-base: 220ms;    /* 弹层 / 指示器 */
+  --bn-motion-enter: 300ms;   /* 页面入场 */
+  --bn-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --bn-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* ============================================================
+   1. 按钮：统一过渡基线
+   ============================================================ */
+.button,
+.icon-button,
+.text-button,
+.nav,
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform var(--bn-motion-fast) var(--bn-ease-out),
+    box-shadow var(--bn-motion-base) var(--bn-ease-out),
+    background-color var(--bn-motion-fast) linear,
+    border-color var(--bn-motion-fast) linear,
+    color var(--bn-motion-fast) linear,
+    opacity var(--bn-motion-fast) linear;
+}
+
+/* ---------- 悬停：细微抬升 + 阴影（仅精确指针设备，触屏不粘滞） ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled):not([aria-busy="true"]) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px var(--shadow-medium);
+  }
+  .button.primary:hover:not(:disabled):not([aria-busy="true"]) {
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-fill) 34%, transparent);
+  }
+  .icon-button:hover:not(:disabled),
+  .text-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .nav:hover:not(.active):not(:disabled) {
+    transform: translateX(2px);
+  }
+}
+
+/* ---------- 按下：轻微压缩反馈（触屏同样生效） ---------- */
+.button:active:not(:disabled):not([aria-busy="true"]),
+.icon-button:active:not(:disabled):not([aria-busy="true"]),
+.text-button:active:not(:disabled):not([aria-busy="true"]),
+.nav:active:not(:disabled):not([aria-busy="true"]) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 1px 2px var(--shadow-light);
+  transition-duration: var(--bn-motion-press);
+}
+
+button:not(:disabled):not([aria-busy="true"]):active {
+  transform: scale(0.97);
+  transition-duration: var(--bn-motion-press);
+}
+
+/* ---------- 禁用：压平、降透明、不可点 ---------- */
+.button:disabled,
+.icon-button:disabled,
+.text-button:disabled,
+.nav:disabled,
+button:disabled,
+[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ---------- 加载：aria-busy="true" 时显示旋转指示 ---------- */
+button[aria-busy="true"],
+.button[aria-busy="true"] {
+  cursor: progress;
+  pointer-events: none;
+  opacity: 0.82;
+}
+
+.button[aria-busy="true"]::before {
+  content: "";
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  animation: bn-spin 0.7s linear infinite;
+}
+
+button[aria-busy="true"]:not(.button) {
+  animation: bn-busy-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes bn-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bn-busy-pulse {
+  to { opacity: 0.55; }
+}
+
+/* ============================================================
+   2. 页面 / 分区切换：进入动画（不延迟显示，不改变 hidden 语义）
+   ============================================================ */
+
+@keyframes bn-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 主视图：hidden 移除即触发入场 */
+.view:not([hidden]) {
+  animation: bn-view-enter var(--bn-motion-enter) var(--bn-ease-out) both;
+}
+
+/* 设置页分区 / 子页签内容：同样的小幅入场 */
+.settings-group:not([hidden]),
+.text-import:not([hidden]) {
+  animation: bn-view-enter var(--bn-motion-enter) var(--bn-ease-out) both;
+}
+
+/* 导航激活指示条：弹出式出现 */
+@keyframes bn-indicator-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.nav.active::before,
+.nav[aria-current="page"]::before {
+  animation: bn-indicator-in var(--bn-motion-base) var(--bn-ease-spring) both;
+}
+
+/* ============================================================
+   3. 减少动态效果：完全关闭位移与旋转，仅保留状态颜色
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .view:not([hidden]),
+  .settings-group:not([hidden]),
+  .text-import:not([hidden]),
+  .nav.active::before,
+  .nav[aria-current="page"]::before,
+  button[aria-busy="true"]:not(.button) {
+    animation: none !important;
+  }
+
+  .button[aria-busy="true"]::before {
+    animation: none !important;
+    border-inline-end-color: currentColor;
+    opacity: 0.6;
+  }
+
+  .button:hover:not(:disabled),
+  .icon-button:hover:not(:disabled),
+  .text-button:hover:not(:disabled),
+  .nav:hover:not(.active):not(:disabled),
+  .button:active:not(:disabled),
+  .icon-button:active:not(:disabled),
+  .text-button:active:not(:disabled),
+  .nav:active:not(:disabled),
+  button:not(:disabled):active {
+    transform: none !important;
+  }
+}

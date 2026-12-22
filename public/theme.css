@@ -1,0 +1,475 @@
+@charset "UTF-8";
+/* BookNest theme layer — 书香羊皮纸 (light) / 电影感书巢 (dark)
+   Loaded after style.css. Overrides design tokens and component surfaces only;
+   layout, class names and JS behavior stay untouched. */
+
+/* ============ 字体：衬线标题 + 无衬线正文（本地字体栈，零网络依赖）============ */
+:root {
+  --bn-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+  --bn-sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --bn-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* 字号阶梯 (Material 3 基线) */
+  --bn-display: clamp(30px, 3.4vw, 40px);
+  --bn-headline: clamp(22px, 2.4vw, 27px);
+  --bn-title: 18px;
+  --bn-body: 14px;
+  --bn-caption: 12px;
+
+  /* 圆角 / 间距 / 动效 */
+  --bn-radius-sm: 8px;
+  --bn-radius: 12px;
+  --bn-radius-lg: 18px;
+  --bn-space-1: 4px;
+  --bn-space-2: 8px;
+  --bn-space-3: 12px;
+  --bn-space-4: 16px;
+  --bn-space-6: 24px;
+  --bn-space-8: 32px;
+  --bn-ease: cubic-bezier(0.2, 0, 0, 1);
+  --bn-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --bn-dur: 200ms;
+
+  /* 语义 token（新组件优先使用；与 --bn-* 一一对应） */
+  --radius-sm: var(--bn-radius-sm);
+  --radius-md: var(--bn-radius);
+  --radius-lg: var(--bn-radius-lg);
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 14px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --shadow-1: var(--shadow-light);
+  --shadow-2: var(--shadow-medium);
+}
+
+/* ============ LIGHT — 书香羊皮纸 ============ */
+:root {
+  color-scheme: light;
+  --bg: #f6f1e7;                 /* 羊皮纸底 */
+  --paper: #fffdf8;              /* 卡片：暖白 */
+  --field: #fffefb;
+  --surface-hover: #efe8da;
+  --ink: #2b2620;                /* 墨色正文 */
+  --muted: #6f6659;
+  --quiet: #857b6d;
+  --line: #e5dccb;
+  --control-line: #d2c6b2;
+
+  --accent: #92400e;             /* 书棕 */
+  --accent-fill: #a8500f;
+  --accent-hover: #7d3709;
+  --accent-ink: #ffffff;
+  --accent-soft: #f7ead8;
+  --accent-border: #d9b483;
+  --violet: #6d5aa0;
+  --violet-bg: #f1ecfa;
+
+  --success: #1f6b47;
+  --success-bg: #e7f3e9;
+  --success-border: #a8d3b2;
+  --warning: #8a5300;
+  --warning-bg: #fbf0cf;
+  --warning-border: #e3c375;
+  --danger: #a32323;
+  --danger-bg: #f9e6e4;
+  --danger-border: #e0a8a4;
+  --danger-ink: #ffffff;
+
+  --shadow-light: #4a3a1f0d;
+  --shadow-medium: #4a3a1f1a;
+  --shadow-deep: #4a3a1f30;
+
+  --sidebar: #efe7d8;
+  --plank-top: #fffdf8;
+  --plank-face: #e5dccb;
+  --plank-edge: #d2c6b2;
+
+  --cover-base: #e9e0cf;
+  --cover-base-1: #e7dfd0;
+  --cover-base-2: #e4e2d4;
+  --cover-base-3: #e6dfd2;
+  --cover-spine: #6b4f2a;
+  --cover-spine-1: #6a5233;
+  --cover-spine-2: #5f5540;
+  --cover-spine-3: #5c4a34;
+  --cover-ink: #fdf8ec;
+  --cover-sheen: #ffffff24;
+  --cover-detail: #ffffff5c;
+
+  --ui-font: var(--bn-sans);
+  --ui-mono: var(--bn-mono);
+}
+
+/* ============ DARK — 电影感书巢 ============ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101216;              /* 深墨蓝黑 */
+  --paper: #191c21;           /* 卡片：炭黑蓝 */
+  --field: #14171b;
+  --surface-hover: #242a31;
+  --ink: #ece6da;             /* 暖白正文 */
+  --muted: #a89f90;
+  --quiet: #8d8578;
+  --line: #2c3138;
+  --control-line: #3d444c;
+
+  --accent: #dfae5b;          /* 黄铜琥珀 */
+  --accent-fill: #c9963f;
+  --accent-hover: #efbd6d;
+  --accent-ink: #1a1409;
+  --accent-soft: #2e2415;
+  --accent-border: #6b5227;
+  --violet: #a998e8;
+  --violet-bg: #262039;
+
+  --success: #5fd39a;
+  --success-bg: #13291f;
+  --success-border: #26543e;
+  --warning: #e8be5b;
+  --warning-bg: #2d2410;
+  --warning-border: #5c4819;
+  --danger: #f08a86;
+  --danger-bg: #331619;
+  --danger-border: #6b2b2e;
+  --danger-ink: #1a0e0e;
+
+  --shadow-light: #00000033;
+  --shadow-medium: #00000059;
+  --shadow-deep: #0000008c;
+
+  --sidebar: #14171b;
+  --plank-top: #2c3138;
+  --plank-face: #242a31;
+  --plank-edge: #14171b;
+
+  --cover-base: #1e2a36;
+  --cover-base-1: #232a3c;
+  --cover-base-2: #24303a;
+  --cover-base-3: #202d33;
+  --cover-spine: #8a6a37;
+  --cover-spine-1: #776345;
+  --cover-spine-2: #6a6650;
+  --cover-spine-3: #6b5b42;
+  --cover-ink: #f7ecd6;
+  --cover-sheen: #ffffff1a;
+  --cover-detail: #ffffff47;
+}
+
+/* ============ 全局排版基调 ============ */
+body {
+  font-family: var(--bn-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--bn-serif);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* 覆盖主题层之后的标题覆盖规则（原 style.css 有 font-family:inherit 的局部标题） */
+.view h1,
+.section-heading h1,
+.panel-title,
+.dialog h2 {
+  font-family: var(--bn-serif);
+  letter-spacing: 0.01em;
+}
+
+/* ============ 侧栏：品牌区 + 导航 ============ */
+.sidebar {
+  box-shadow: inset -1px 0 0 var(--line);
+}
+
+.sidebar .brand small em {
+  font-family: var(--bn-serif);
+  font-style: normal;
+  letter-spacing: 0.12em;
+}
+
+.nav {
+  position: relative;
+  border-radius: var(--radius-sm);
+  transition: background var(--bn-dur) var(--bn-ease), color var(--bn-dur) var(--bn-ease);
+}
+
+.nav:hover {
+  background: var(--surface-hover);
+}
+
+.nav.active,
+.nav[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.nav.active::before,
+.nav[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* ============ 卡片 / 面板：克制阴影 + 细腻描边 ============ */
+.panel,
+.card,
+.library-row,
+.library-grid-card,
+.conversion-job,
+.conversion-preview-card,
+.conversion-dialog #conversion-form {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 2px var(--shadow-1);
+  transition: box-shadow var(--bn-dur) var(--bn-ease), border-color var(--bn-dur) var(--bn-ease);
+}
+
+.library-grid-card:hover,
+.library-row:hover {
+  box-shadow: 0 6px 18px var(--shadow-2);
+  border-color: var(--accent-border);
+}
+
+/* ============ 按钮：分层触控 ============ */
+.button {
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: background var(--bn-dur) var(--bn-ease),
+              color var(--bn-dur) var(--bn-ease),
+              transform 120ms var(--bn-ease-spring),
+              box-shadow var(--bn-dur) var(--bn-ease);
+}
+
+.button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px var(--shadow-medium);
+}
+
+.button:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+.primary,
+.button.primary,
+.button[data-variant="primary"] {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.primary:hover,
+.button.primary:hover {
+  background: var(--accent-hover);
+}
+
+/* ============ 输入框 / 选择器 ============ */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-radius: var(--radius-sm);
+  transition: border-color var(--bn-dur) var(--bn-ease), box-shadow var(--bn-dur) var(--bn-ease);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ============ 弹窗：影院级遮罩 ============ */
+dialog::backdrop,
+.library-book-dialog::backdrop,
+.conversion-dialog::backdrop,
+.transfer-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 72%, #000 28%);
+  backdrop-filter: blur(3px);
+}
+
+dialog,
+.library-book-dialog,
+.conversion-dialog,
+.transfer-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 64px var(--shadow-deep);
+}
+
+/* ============ 状态提示 ============ */
+.notice {
+  border-radius: var(--radius-sm);
+  border-inline-start: 3px solid currentColor;
+}
+
+.status-dot {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ============ 滚动条 ============ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-line) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--control-line);
+  border-radius: 8px;
+  border: 2px solid var(--bg);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* ============ 书籍封面：书香质感 ============ */
+.library-cover-art,
+.cover-book {
+  border-radius: var(--radius-sm);
+}
+
+.library-cover-placeholder,
+.cover-book {
+  font-family: var(--bn-serif);
+}
+
+/* ============ 主题切换过渡 ============ */
+body,
+.sidebar,
+.panel,
+.card,
+.button,
+input,
+select {
+  transition-property: background-color, color, border-color;
+  transition-duration: var(--bn-dur);
+  transition-timing-function: var(--bn-ease);
+}
+
+/* ============ 为您推荐视图 ============ */
+.recommend-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--bn-space-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--bn-space-3);
+  margin: 4px 0 var(--bn-space-4);
+  border-bottom: 1px solid var(--line);
+}
+.recommend-heading { min-width: 0; }
+.recommend-heading h1 {
+  margin: 0;
+  font-family: var(--bn-serif);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+.recommend-meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.recommend-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--bn-space-3);
+  flex-wrap: wrap;
+}
+.recommend-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color var(--bn-dur) var(--bn-ease), color var(--bn-dur) var(--bn-ease);
+}
+.recommend-explore strong { font-weight: 700; }
+.recommend-explore:hover {
+  background: var(--accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.recommend-explore:focus-visible,
+.recommend-head .button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.recommend-explore .ui-icon { color: var(--accent); }
+.recommend-explore[hidden] { display: none; }
+.recommend-grid { margin-top: var(--bn-space-2); }
+.recommend-grid:empty { display: none; }
+.recommend-grid .book-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+}
+.recommend-grid .book-badges { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.recommend-grid .book-bottom .text-button {
+  height: 28px;
+  padding: 2px 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.recommend-grid .book-content { padding: 0 8px 8px; }
+.recommend-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--bn-space-3);
+  flex-wrap: wrap;
+}
+@media (max-width: 740px) {
+  .recommend-head { align-items: flex-start; }
+  .recommend-tools { width: 100%; }
+}
+
+/* ============ 无障碍：减少动效 ============ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

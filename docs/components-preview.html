@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BookNest 组件对照页</title>
+<link rel="stylesheet" href="../public/style.css">
+<link rel="stylesheet" href="../public/theme.css">
+<link rel="stylesheet" href="../public/motion.css">
+<link rel="stylesheet" href="../public/shell.css">
+<link rel="stylesheet" href="../public/settings.css">
+<style>
+  body { padding: 28px 32px 64px; }
+  .cp-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .cp-header h1 { margin: 0; }
+  .cp-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .cp-card { padding: 16px; }
+  .cp-card h2 { margin: 0 0 10px; font-size: 14px; }
+  .cp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .cp-row:last-child { margin-bottom: 0; }
+  .cp-stack { display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<header class="cp-header">
+  <div>
+    <h1>组件对照页</h1>
+    <p>按钮、输入框、卡片、徽标、空态与错误条在明暗主题下的视觉基准（token 见 theme.css）。</p>
+  </div>
+  <div class="cp-row" role="group" aria-label="主题切换">
+    <button type="button" class="button small" id="cp-light">明亮主题</button>
+    <button type="button" class="button small" id="cp-dark">暗色主题</button>
+  </div>
+</header>
+<main class="cp-grid">
+  <section class="panel cp-card">
+    <h2>按钮</h2>
+    <div class="cp-row">
+      <button type="button" class="button primary">主操作</button>
+      <button type="button" class="button">次操作</button>
+      <button type="button" class="button small">小按钮</button>
+    </div>
+    <div class="cp-row">
+      <button type="button" class="button" disabled>禁用状态</button>
+      <button type="button" class="button" aria-busy="true">正在保存…</button>
+      <button type="button" class="text-button">文字按钮</button>
+    </div>
+  </section>
+
+  <section class="panel cp-card">
+    <h2>输入框与错误态</h2>
+    <div class="cp-stack">
+      <label class="setting-description" for="cp-input">站点地址</label>
+      <input id="cp-input" class="setting-monospace" type="url" value="https://example.com/" aria-describedby="cp-input-error" aria-invalid="true">
+      <p id="cp-input-error" class="field-error">请输入有效的站点地址</p>
+      <select aria-label="下载并发"><option>2 本（推荐）</option><option>3 本（较快）</option></select>
+    </div>
+  </section>
+
+  <section class="panel cp-card">
+    <h2>卡片与摘要</h2>
+    <div class="cp-stack">
+      <article class="library-row" style="padding:12px">
+        <div class="library-book"><h3>卡片标题</h3><p>作者 · EPUB</p></div>
+      </article>
+      <div class="desk-summary" style="margin:0;grid-template-columns:1fr">
+        <button type="button" class="desk-chip"><span class="desk-chip-icon"><svg class="ui-icon" aria-hidden="true"><use href="../public/icons.svg#download"></use></svg></span><span class="desk-chip-copy"><em>进行中</em><b>队列空闲</b><span>没有进行中的下载任务</span></span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel cp-card">
+    <h2>徽标</h2>
+    <div class="cp-row">
+      <span class="reading-badge" data-reading="unread">未读</span>
+      <span class="reading-badge" data-reading="reading">阅读中 45%</span>
+      <span class="reading-badge" data-reading="done">已读</span>
+      <span class="format-tag" data-format="EPUB">EPUB</span>
+      <span class="format-tag" data-format="PDF">PDF</span>
+      <span class="status-pill status-completed">已完成</span>
+    </div>
+  </section>
+
+  <section class="panel cp-card">
+    <h2>空态</h2>
+    <div class="empty-state workflow-empty" style="padding:18px">
+      <h3>未找到匹配书籍</h3>
+      <p>当前还有 2 个筛选条件生效；可以清除筛选，或换个关键词再试。</p>
+      <div class="empty-actions">
+        <button type="button" class="button">清除全部筛选</button>
+        <button type="button" class="button primary">修改搜索</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel cp-card">
+    <h2>反馈条</h2>
+    <div class="cp-stack">
+      <p class="notice">需要持续可见的提示使用内联 notice。</p>
+      <p class="notice danger">失败与校验错误使用警示色，可关闭的短反馈才用 toast。</p>
+      <div class="workflow-result">操作已完成，可继续下一步。</div>
+      <span class="form-dirty-note" data-tone="dirty">有未保存更改</span>
+      <span class="form-dirty-note" data-tone="saved">已保存</span>
+    </div>
+  </section>
+</main>
+<script>
+  const setTheme = theme => {
+    document.documentElement.dataset.theme = theme;
+    document.getElementById('cp-light').setAttribute('aria-pressed', String(theme === 'light'));
+    document.getElementById('cp-dark').setAttribute('aria-pressed', String(theme === 'dark'));
+  };
+  document.getElementById('cp-light').addEventListener('click', () => setTheme('light'));
+  document.getElementById('cp-dark').addEventListener('click', () => setTheme('dark'));
+  const params = new URLSearchParams(location.search);
+  setTheme(params.get('theme') === 'dark' ? 'dark' : 'light');
+</script>
+</body>
+</html>

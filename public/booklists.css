@@ -1,0 +1,121 @@
+/* 主题书单（Z-Library 公开专栏）—— 搜索、书单卡片流与详情列表 */
+
+/* ============ 标题与搜索面板 ============ */
+#view-booklists .booklists-heading { display: block; padding-top: 26px; }
+#view-booklists .booklists-heading h1 { margin: 0 0 6px; }
+#view-booklists .booklists-heading p { margin: 0; max-width: 64ch; color: var(--muted); font-size: var(--ui-caption-size, 12px); line-height: 1.7; }
+.booklists-search { padding: 14px 16px 12px; }
+.booklists-search .booklists-search-line { padding-bottom: 12px; }
+.booklists-search .booklists-search-line input { font-size: 14px; }
+.booklists-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 12px; }
+.booklists-filters label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--ui-caption-size, 12px); white-space: nowrap; }
+.booklists-filters select { min-height: var(--ui-control-height, 34px); padding: 4px 28px 4px 10px; border: 1px solid var(--control-line, var(--line)); border-radius: 6px; background: var(--field); color: var(--ink); font: inherit; font-size: var(--ui-caption-size, 12px); }
+.booklists-filters .list-hint { margin: 0 0 0 auto; }
+
+.booklists-top { margin-top: 24px; }
+.booklists-top h2 { margin: 0 0 3px; }
+.booklists-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 34px 16px; color: var(--muted); font-size: 13px; border: 1px dashed var(--line); border-radius: 8px; background: var(--field); }
+.booklists-loading .spinner { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: bl-spin 0.9s linear infinite; }
+.booklists-reading { flex-wrap: wrap; }
+.booklists-reading progress { inline-size: min(260px, 60%); block-size: 6px; accent-color: var(--accent-fill, var(--accent)); }
+.booklists-reading progress[hidden] { display: none; }
+@keyframes bl-spin { to { transform: rotate(360deg); } }
+
+/* ============ 书单卡片流 ============ */
+.booklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: stretch; }
+.booklist-card {
+  display: flex; flex-direction: column; min-width: 0; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--bn-radius, 12px); overflow: hidden;
+  background: var(--paper); color: var(--ink);
+  transition: transform var(--bn-dur, 200ms) var(--bn-ease, ease), box-shadow var(--bn-dur, 200ms) var(--bn-ease, ease), border-color var(--bn-dur, 200ms) var(--bn-ease, ease);
+}
+.booklist-card:hover { transform: translateY(-2px); border-color: var(--accent-border, var(--line)); box-shadow: 0 10px 26px var(--shadow-light, rgba(0, 0, 0, 0.08)); }
+.booklist-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bl-covers { display: flex; gap: 3px; height: 92px; padding: 10px 10px 0; background: linear-gradient(180deg, var(--accent-soft) 0%, transparent 100%); }
+.bl-cover { flex: 1 1 0; min-width: 0; height: 100%; border-radius: 4px 4px 0 0; overflow: hidden; background: var(--surface-hover); box-shadow: 0 2px 6px var(--shadow-light, rgba(0, 0, 0, 0.12)); }
+.bl-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bl-cover.is-empty { background: linear-gradient(160deg, var(--surface-hover), var(--paper)); }
+.bl-body { display: flex; flex-direction: column; flex: 1; gap: 6px; padding: 12px 14px 13px; min-width: 0; }
+.bl-title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 650; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.bl-pick { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; vertical-align: 2px; white-space: nowrap; }
+.bl-byline { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-desc { margin: 0; font-size: 12px; line-height: 1.65; color: var(--quiet, var(--muted)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-height: 2.6em; }
+.bl-more { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 4px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.bl-more .ui-icon { width: 14px; height: 14px; transition: transform var(--bn-dur, 200ms) var(--bn-ease, ease); }
+.booklist-card:hover .bl-more .ui-icon { transform: translateX(3px); }
+
+/* ============ 书单详情 ============ */
+.booklist-back { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding-left: 0; color: var(--muted); font-size: 12px; }
+.booklist-back:hover { color: var(--accent); }
+.booklist-back .ui-icon { width: 14px; height: 14px; transform: rotate(180deg); }
+.booklist-detail-card { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 20px; }
+.booklist-detail-main { flex: 1 1 340px; min-width: 0; }
+.booklist-detail-main h2 { margin: 0 0 6px; font-family: var(--bn-serif, inherit); font-size: clamp(20px, 2.2vw, 26px); line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.booklist-detail-byline { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.booklist-detail-desc { margin: 10px 0 0; color: var(--ink); font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.booklist-detail-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.detail-chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.detail-chip.is-owned { border-color: var(--success-border, var(--line)); background: var(--success-bg, var(--field)); color: var(--success, var(--ink)); }
+.detail-chip.is-ok { border-color: var(--accent-border, var(--line)); background: var(--accent-soft); color: var(--accent); }
+.detail-chip.is-queue { border-color: var(--line); background: var(--surface-hover); color: var(--ink); }
+.booklist-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.booklist-detail-actions .button { white-space: nowrap; }
+.booklist-detail-hint { margin: 10px 2px 4px; line-height: 1.7; }
+
+.booklist-books-top { margin-top: 20px; flex-wrap: wrap; }
+.booklist-books-top h3 { margin: 0 0 3px; font-size: 16px; }
+.booklist-books-top .result-actions { flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.booklist-legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; }
+.booklist-legend .bb-status { margin: 0; }
+
+.booklist-books { display: flex; flex-direction: column; gap: 6px; }
+.booklist-book {
+  display: grid; grid-template-columns: 20px 30px 40px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  transition: border-color var(--bn-dur, 200ms) var(--bn-ease, ease), background-color var(--bn-dur, 200ms) var(--bn-ease, ease), opacity var(--bn-dur, 200ms) var(--bn-ease, ease);
+}
+.booklist-book:hover { border-color: var(--accent-border, var(--line)); }
+.booklist-book:has(input:checked) { border-color: var(--accent-border, var(--accent)); background: var(--accent-soft); }
+.booklist-book.is-owned { background: var(--field); }
+.booklist-book.is-owned .bb-body h3 a { color: var(--muted); }
+.booklist-book.is-owned .bb-cover { opacity: 0.55; filter: grayscale(0.4); }
+.booklist-book.is-queued, .booklist-book.is-running { background: var(--field); }
+.booklist-book input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent-fill, var(--accent)); cursor: pointer; }
+.booklist-book input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.4; }
+.bb-order { color: var(--quiet, var(--muted)); font-family: var(--bn-mono, monospace); font-size: 11px; text-align: right; }
+.bb-cover { display: grid; place-items: center; width: 40px; height: 54px; border-radius: 4px; overflow: hidden; background: var(--surface-hover); color: var(--quiet, var(--muted)); box-shadow: 0 1px 4px var(--shadow-light, rgba(0, 0, 0, 0.12)); }
+.bb-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bb-body { min-width: 0; }
+.bb-body h3 { margin: 0; font-size: 14px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bb-body h3 a { color: var(--ink); text-decoration: none; }
+.bb-body h3 a:hover { color: var(--accent); text-decoration: underline; }
+.bb-body p { margin: 3px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-status { display: inline-flex; align-items: center; justify-content: center; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; border: 1px solid transparent; }
+.bb-status.bb-owned { background: var(--success-bg, var(--surface-hover)); color: var(--success, var(--ink)); border-color: var(--success-border, var(--line)); }
+.bb-status.bb-pending { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border, var(--line)); }
+.bb-status.bb-queued { background: var(--surface-hover); color: var(--ink); border-color: var(--line); }
+.bb-status.bb-running { background: var(--accent-fill, var(--accent)); color: var(--accent-ink, #fff); border-color: transparent; }
+
+/* ============ 响应式 ============ */
+@media (max-width: 900px) {
+  .booklist-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .booklists-filters .list-hint { margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .booklists-search { padding: 12px; }
+  .booklists-search .booklists-search-line { flex-wrap: nowrap; }
+  .booklists-search .booklists-search-line .button { padding: 8px 12px; }
+  .booklist-grid { grid-template-columns: 1fr; }
+  .booklist-detail-card { padding: 14px; }
+  .booklist-detail-actions { width: 100%; }
+  .booklist-detail-actions .button { flex: 1 1 auto; justify-content: center; }
+  .booklist-book { grid-template-columns: 20px 24px 34px minmax(0, 1fr); gap: 8px; padding: 9px 10px; }
+  .booklist-book .bb-status { grid-column: 2 / -1; justify-self: start; }
+  .bb-cover { width: 34px; height: 46px; }
+  .bb-order { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booklist-card, .bl-more .ui-icon, .booklist-book { transition: none; }
+  .booklist-card:hover { transform: none; }
+  .booklists-loading .spinner { animation: none; }
+}

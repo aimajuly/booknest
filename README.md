@@ -1,0 +1,263 @@
+# BookNest
+
+BookNest 是开源电子书管理工具，提供 Windows、macOS 桌面版（本仓库当前仅维护桌面端与本地服务端；Android 客户端已移出当前代码树，历史版本见上游发布页）。可以批量导入本地书籍、整理书库、通过 WebDAV 同步到手机或 BOOX，也可以搜索第三方站点、导入书单并管理下载队列。Windows x64 版内置离线 PDF OCR、电子书格式转换和 Markdown、JSONL 导出工具。桌面版支持通过本机 MCP 按权限让 Agent 查询书库或处理转换任务。
+
+这是独立的非官方项目。请只获取你有权下载的书籍。
+
+> **本地定制版（书巢 BookNest）说明**：本仓库基于上游底版改造。桌面端改用 **Electron 内置 Chromium** 作为站点引擎（不再依赖系统 Chrome / Edge，也不会拉起另外的浏览器进程）；书源默认留空，首次使用需在「账号与站点」自行填写并检测站点；新增「主题书单」（搜索 Z-Library 公开专栏里他人推荐的书单，一键按书单顺序下载，并自动剔除书库里已有的书籍）。后台预览请运行 `npm run preview`（默认 3210 端口、数据目录 `.data/live`），不要用 `npm start`（网页模式仍走 Playwright + 系统 Edge）。改造详情与已知限制见 [docs/LOCAL_CHANGES.md](docs/LOCAL_CHANGES.md)，后续计划见 [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md)。
+> 下文中的 Android 客户端说明、APK 下载与上游 GitHub 发布链接属于上游底版历史信息；本仓库当前维护范围为桌面端（`desktop/`）与本地服务端（`src/`），不含 Android 客户端（`android/` 已移出当前树，可在 Git 历史中查阅）。
+
+> **来源与署名**：本仓库（<https://github.com/aimajuly/booknest>）是基于 MIT 许可的 [lyx5710317/zlibrary-no-public](https://github.com/lyx5710317/zlibrary-no-public)（ZlibraryNo）及早期下载引擎基线（[lcyy052/Zlib-downloader-public](https://github.com/lcyy052/Zlib-downloader-public/tree/7ab047e6436e9f61d8597823987aa5a6f44ed1f9)）改造的非官方修改版，原版权声明保留在 `LICENSE`，第三方组件与许可证见 `THIRD_PARTY_NOTICES.md`，授权核对与改动概览见 [docs/PROVENANCE.md](docs/PROVENANCE.md)。仓库不包含站点地址、账号密码、Cookie、密钥或个人书库数据。
+
+**[桌面 1.2.0（书巢本地定制版）](docs/RELEASE_1.2.0.md)**　2026 年 12 月 22 日
+
+| [Windows x64 · EXE](docs/RELEASE_1.2.0.md) | macOS Apple Silicon · DMG | 源码导出包 |
+| :---: | :---: | :---: |
+| `out/make/squirrel.windows/x64/BookNest-Setup.exe`（未签名，约 318 MiB） | 需在 macOS 上运行 `npm run desktop:make -- --arch=arm64` | `release/` 下的干净导出目录与 ZIP |
+
+本版为本地构建的桌面验证版；GitHub Release 附件与 `SHA256SUMS.txt` 在同步到 GitHub 仓库后上传。上一上游版本说明见 [docs/RELEASE_1.1.18.md](docs/RELEASE_1.1.18.md)。
+
+![BookNest 桌面书库的网格视图，显示 17 本藏书、格式筛选和传书入口](docs/images/readme-library.png)
+
+**这版更新**
+
+- **全新阅读体验。** 离线 PDF.js 查看器（目录、缩放、双页、旋转、夜间滤镜、进度与书签）、CBZ/CBR 漫画阅读、语音朗读、划词翻译、AI 读书助手、脚注原地浮框、划线批注与全书搜索、阅读统计、浮窗阅读；阅读设置修复行距并新增首行缩进 2/4 字符。
+- **书库与同步更完整。** 标签/书架/智能书架、元数据编辑、全文检索、书库体检（重复归组、失效重定位、缓存清理）、备份恢复与诊断包、OPDS 目录、WebDAV 同步阅读数据与书架/外观、MOBI/AZW3 自动转换、监视目录自动入库。
+- **下载与站点更稳。** 内置 Electron 站点引擎与应用内登录窗口；下载失败显示原因并自动续传/重试，已开始传输不重新占用下载额度；主题书单支持进度、缓存与「仅同格式算已有」。
+- **界面更统一。** 设置中心改版与快速检索、侧栏折叠、明暗主题、组件语义 token、对比度与键盘可访问性、视觉回归基线；最小化/最大化/关闭键融入顶栏，顶栏与侧栏空白区（含 Logo）可直接拖动窗口。
+
+[完整更新记录与升级说明](docs/RELEASE_1.2.0.md)
+
+## 首次使用
+
+**只看自己的书**可以直接进入桌面「我的书库 → 导入」或手机「书库 → 本机 → ＋ 导入」，无需登录 Z-Library。已有 WebDAV 书库可以直接[在手机上连接](#手机与-boox)。
+
+**需要联网搜书时**：桌面版（含 `npm run preview` 后台预览）使用 Electron 内置 Chromium，无需另装浏览器；仅网页模式（`npm start`）需要本机有 Chrome 或 Edge 作为 Playwright 回退。首次登录或网站更换域名后，按下面的步骤操作。
+
+1. **填写并检测 Z-Library 地址。** 打开「设置 → 账号与站点」，填写 `https://域名/` 格式的首页地址，点「检测站点」。显示「已核验」后，点「保存账号与站点设置」。更换域名后可能需要重新登录。
+2. **登录 Z-Library。** 在同一页点登录入口：桌面端弹出**应用内登录窗口**（与站点引擎共享会话分区），在窗口中登录你的 Z-Library 账号并完成验证；网页模式则打开系统浏览器。回到应用点「检查登录状态」。搜索页显示「登录账号」时，也可以从那里打开登录入口。
+3. **下载第一本书。** 打开「搜索书籍」，输入书名或作者，选好版本后点「下载」。如果总队列暂停，到「下载管理」点「继续全部下载」。下载完成后可在「我的书库」打开书籍。
+4. **下次打开时恢复会话。** 在「账号与站点」查看「启动时恢复登录会话」。新版首次配置默认开启，已保存的选择保留。登录窗口关闭后，「上次已登录」仅表示上一次检查结果。点「检查登录状态」可重新核验，过期或需要验证时再打开登录入口。
+
+「检测站点」在本机对照内置可信名单，可以断网使用；自配站点无需更新名单即可使用（上游名单源已不可用，本仓库不提供在线更新名单按钮，设置页仅显示内置名单版本与有效期）。名单核验和网络连接检查是两项独立结果。需要检查网络时，可到「诊断与本地数据」。
+
+## 安装与启动
+
+从本仓库的 GitHub Releases 页面（或本地构建目录 `out/make/squirrel.windows/x64/`）获取安装包与同页的 `SHA256SUMS.txt`。Windows 用 `Get-FileHash 文件名 -Algorithm SHA256`，macOS 用 `shasum -a 256 文件名`。与清单中同名文件的摘要一致后再安装。
+
+- **Windows x64**　运行 `.exe`。安装包未签名。使用过 MCP 的用户请先退出桌面应用和相关客户端。升级后打开「AI 配置 → MCP 连接」，重新复制一次配置。旧版升级若提示目录占用，请查阅[升级说明](docs/RELEASING.md#当前验证版本)。
+- **macOS Apple Silicon**　打开 `.dmg`，将应用拖到「应用程序」。应用使用临时签名，未公证。下载、书库、WebDAV 和 MCP 可用。随包 OCR、部分 Kindle 格式转换和本地语义模型以 Windows x64 版为准。
+- **Android 10 及以上**　在手机或兼容的 BOOX 上打开 APK。版本代码 14，验证签名与 0.3.3 一致。升级前请备份重要书籍，再直接覆盖安装。新版会更新本机书库数据库。若签名不一致，请保留原应用和数据。
+
+<details>
+<summary>历史镜像、指定提交构建与本地网页版</summary>
+
+百度网盘仅提供[旧版 1.1.13 的 Windows 和 macOS 安装包与校验文件](https://pan.baidu.com/s/1rhzodzPg0ao72jWw6tETIQ?pwd=fvhw)，提取码为 `fvhw`。本次三个安装包均在 GitHub。
+
+若要验证指定 Git 提交，可从 GitHub Actions 的 **Desktop validation builds** 获取。登录 GitHub，打开目标提交对应的成功构建，在 **Artifacts** 下载适合系统的 ZIP。解压后，Windows 运行 `BookNest-Setup.exe`，macOS 打开 `.dmg` 并把应用拖到「应用程序」。校验文件 `SHA256SUMS.txt` 与构建记录 `build-evidence.json` 随产物提供。构建的 Git 提交决定包内的功能，验证包可能未签名，产物也会过期。 [桌面验证构建](https://github.com/booknest/booknest/actions/workflows/desktop.yml) · [GitHub 产物下载说明](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) · [发布与签名](docs/RELEASING.md)
+
+本地网页版需要 Node.js 22+。如果希望 Node 下载通道读取系统的 HTTP/HTTPS 代理环境变量，建议用 Node.js 24.14+。在项目目录运行以下命令。Windows 也可使用 `start.bat`。
+
+```sh
+npm ci --omit=dev
+npm run start:background
+```
+
+默认打开 `http://127.0.0.1:3210`，实际地址以终端输出为准。用 `npm run stop:background` 停止同一个项目的后台服务。只想体验界面可以运行 `npm run demo`，桌面源码演示使用 `npm run desktop:demo`。演示与真实数据分开保存。
+
+本仓库推荐使用 `npm run preview`（Electron 内置引擎的后台服务：不创建桌面窗口、不拉起系统 Edge；演示用 `npm run preview:demo`），默认同样监听 `http://127.0.0.1:3210`、数据目录 `.data/live`。
+
+</details>
+
+## 让 Agent 协助安装
+
+将下面这段交给能操作你电脑或本地终端的 Agent。安装与 MCP 配置是两步，先确认应用能够打开。
+
+> 请帮我安装 BookNest 桌面验证版。先确认本机系统和架构，从 GitHub 仓库 `booknest/booknest` 的 v1.1.18 发布页下载对应的 EXE 或 DMG，以及同一版本的 `SHA256SUMS.txt`。告诉我签名情况，核对同名文件的 SHA-256。校验通过后打开安装器，遇到系统确认时由我处理。装好后启动应用，打开「AI 配置 → MCP 连接」，先等我确认授权范围。
+
+使用 GitHub CLI 下载 Windows 安装包和校验文件时，可执行下面的命令。macOS 将文件名后缀 `windows-x64-setup.exe` 换为 `macos-arm64.dmg`。
+
+```sh
+gh release download v1.1.18 --repo booknest/booknest --pattern BookNest-1.1.18-windows-x64-setup.exe --pattern SHA256SUMS.txt --dir booknest-setup
+```
+
+进入 `booknest-setup` 目录，按[安装说明](#安装与启动)核对摘要。校验不符时停止安装。 [从源码构建](#开发与测试)
+
+## 配置本机 MCP
+
+MCP 通过本机 `stdio` 把 Agent 接到桌面应用。BookNest 和客户端需要在同一台电脑上运行。使用时保持 BookNest 打开。
+
+1. 打开「AI 配置 → MCP 连接」，点击「启用本地 MCP」，再点击「测试本机桥接」。通过后可以在「工具」表中查看可用工具和授权状态。
+2. 找到自己的客户端，点击「查看配置」和「复制配置」。使用应用在这台电脑上生成的内容，它包含当前可执行文件、桥接程序及注册文件的路径。
+3. 把 `booknest` 条目合并进客户端已有配置，然后新开会话或重启客户端。先做只读测试，例如「请使用 BookNest MCP 查询应用能力，并从我的书库按书名查找一本书」。
+4. 回到「MCP 连接」，点「刷新调用状态」，在「Agent 活动」中核对客户端、工具和调用结果。
+
+| 客户端 | 配置位置与验证 |
+| --- | --- |
+| Codex 桌面端 / CLI | 选择「Codex（TOML）」，将生成的 `[mcp_servers.booknest]` 和环境变量段合并到 `~/.codex/config.toml`。新开会话后用 `codex mcp list` 或 CLI 会话里的 `/mcp` 查看连接。也可按客户端中的 MCP 设置入口管理。 [Codex MCP 指南](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) |
+| Qoder | 在「设置 → MCP 服务 → 我的服务 → 添加」打开 `~/.qoder-cn/mcp.json`，把生成的 `booknest` 条目合并到 `mcpServers`，再回到服务列表查看工具。 [Qoder MCP 指南](https://docs.qoder.cn/user-guide/guide-for-using-mcp) |
+| Kimi Code CLI | 选择「Kimi Code CLI」，合并到 `~/.kimi-code/mcp.json` 的 `mcpServers`。新开会话，用 `/mcp` 查看连接。 [本项目的 Kimi Code 验收记录](docs/CONVERSION_AI_MCP_DEVELOPMENT.md#离线转换-skill) |
+| 其他本地客户端 | 应用列出千问办公、智谱 ZCode、TRAE、CodeBuddy CLI、Qwen Code、VS Code、Claude Code 和 Ollama + Codex 等配置。按客户端一行的提示使用对应 JSON 或 TOML，首次连接先做只读测试。 |
+
+可把这一段和应用复制出的配置一起交给 Agent。
+
+> 请把这份 BookNest MCP 配置合并到我当前客户端的用户配置，保留其他 MCP 服务和设置。先检查格式、文件路径和本机桥接结果。连接后只调用 `get_app_capabilities` 和 `search_library`，报告服务是否在线、有什么工具可用。需要新增权限时，先告诉我该在哪个选项里授权。
+
+默认授权支持查询书库、转换任务、下载状态和 CalibreNo 回执。要实际转换、联网查找版本、排队下载或发送到 CalibreNo，请分别启用需要的操作权限并保存。读取试转文字需要单独授权。应用关闭或 MCP 停用后，客户端连接会失效。Windows 1.1.16 将 MCP 启动路径移到用户配置目录。从更早版本升级后，请先启动 BookNest，重新复制一次 MCP 配置，再让客户端连接。以后在同一用户配置下升级可继续使用该路径。
+
+![MCP 本地连接、工具权限与工具表](docs/images/readme-mcp.png)
+
+### 给 Agent 安装 Skill
+
+从源码的 `skills/` 或应用包的 `resources/skills/` 复制所需的**整个目录**。Codex 可将目录放到项目的 `.agents/skills/`。Kimi Code CLI 可用 `--skills-dir` 指向包含 Skill 目录的父目录。已连接 MCP 后，在新会话按名称调用或直接描述任务。 [Skill 安装与实测](docs/CONVERSION_AI_MCP_DEVELOPMENT.md#离线转换-skill)
+
+- **离线转换**。例如「在本地书库找这本 PDF，试转第 1 页给我看，经确认后转全书并告诉我 EPUB 在哪里」。 [booknest-offline-conversion](skills/booknest-offline-conversion/SKILL.md)
+- **PDF 疑难页增强**。通过 MCP 查看疑难页、离线重跑、辅助合段并生成新版 EPUB。Agent 可使用自身模型，也可在另行授权后使用应用中保存的 API。 [booknest-pdf-enhancement](skills/booknest-pdf-enhancement/SKILL.md)
+- **下载与交接**。例如「找这本书的中文 EPUB，先列候选。我选择后，再下载并送到 CalibreNo，最后查入库回执」。首次发送前，在桌面选好 CalibreNo 的待整理目录。 [booknest-calibreno-handoff](skills/booknest-calibreno-handoff/SKILL.md)
+
+## 当前功能与界面
+
+桌面和手机截图取自[项目介绍原文](https://artfox.xin/articles/booknest-introduction/)。Android 0.3.3 的实机截图展示本机书架、WebDAV 入库后的书籍详情及传书面板。
+
+### 搜书、书单和下载
+
+按书名、作者或 ISBN 搜索，按语言、格式和出版年份筛选。在应用内点封面或书名看详情，点作者另开搜索标签，保留原来的结果。比较版本后选择所需文件，已有版本会标明「本地已有」。
+
+「书单导入」支持读取可访问的网站书单，也可以粘贴书目或导入 UTF-8 TXT / CSV 文件。核对匹配结果，勾选需要的版本再加入队列。 [书单示例](examples/)
+
+「下载管理」显示进度、失败原因和书单完成提醒。总队列和各书单可分别暂停或继续。额度耗尽或站点限流时，任务保留在队列。下载目录、并发和额度恢复选项集中在「设置 → 下载」。
+
+![下载管理的总控和书单记录](docs/images/readme-download-manager.png)
+
+### 本地书库
+
+用封面、网格或列表查看下载的书，按书名、作者或格式查找。桌面版可打开文件及文件夹，原件移动后可重新关联。转换结果以派生版本入库，任务记录与原件可以分别管理。
+
+**本地导入与批量管理**
+
+1. 在「我的书库 → 导入」选择多个文件或整个文件夹，可包含子目录。支持 EPUB、PDF、TXT、MOBI、AZW3、FB2 和 DJVU。桌面端使用系统文件选择器；网页版和预览环境可直接选择文件/文件夹上传，或填写本机文件夹路径导入。默认复制到下载目录下的「本地导入」，选「关联原文件」可节省空间。两种方式都保留原件。填写本机路径导入文件夹时，可以勾选「同时标记为监视目录」，之后该文件夹新增的书籍会自动入库。
+2. 内容完全相同的文件自动跳过。同名但内容不同的副本会加序号。书名、作者、出版信息和封面尽量从文件读取，缺少书名时使用文件名。打开详情可查看关联或相近版本。
+3. 可按书名、作者、出版社、ISBN、系列或简介查找，按语言、作者、系列、标签、来源、版本、格式、文件状态和 WebDAV 核对记录筛选。支持按添加时间、下载时间、最近打开、最近阅读、书名、作者、系列或大小排序。
+4. 打开书籍详情可编辑书名、作者、系列、卷号、出版社、年份、语言、ISBN 与简介，也可从文件重新读取；可给书打标签，多选工具栏支持批量添加/移除标签。当前搜索与筛选条件可保存为「智能书架」一键恢复。
+5. 点「多选」可跨页选书，或全选当前查询结果。可批量发送到 CalibreNo、上传 WebDAV（每批最多 50 本）、转换或逐本导出 Markdown 和 JSONL（每批最多 20 本）。PDF 导出需要已有完整逐页结果。
+6. 「移出书库」默认保留磁盘文件和云端副本。一次选择不超过 50 本时，还可以勾选将磁盘文件移入回收站。**关联的原件也会被移走**，请在系统确认框里核对路径。
+
+阅读器支持 EPUB / TXT / FB2 的横向分页阅读与 PDF 原版式预览：目录、书签、四色划线与想法、本书搜索、字体字号行距与五套主题、阅读进度自动恢复；「笔记」页汇总所有书籍的划线/想法，可筛选、搜索、复制引用、跳回原文，并导出 Markdown / CSV / JSON。阅读进度、书签、笔记与阅读设置可通过 WebDAV 在多设备间合并同步。
+
+### WebDAV 书库同步
+
+电脑与手机连接同一个 WebDAV 目录，便可在电脑上整理书籍，在手机上按需取书。先确认两端的「使用托管目录」开关一致。
+
+1. **连接网盘**　在「设置 → 同步」填写 WebDAV 的 HTTPS 地址、已有书籍目录、用户名和应用密码。如果地址已包含目标目录，将远程书籍目录填为 `/`。点「测试连接」确认目录可读，再点「保存设置」。应用密码在本机加密保存。
+2. **查看差异**　点「书库同步 → 查看差异」，比较本地书库与远程目录当前层。预览只读，不传输书籍。新增书籍会按方向预选，最多 50 本。同名、版本有变化或曾在一端移除的书默认跳过。逐项选好上传、导入或跳过后，点「立即同步」。
+3. **设置自动同步**　默认关闭。在「同步偏好」选择仅上传、仅下载或双向同步。上传可选原书、转换版或两者。开启后可选启动时同步、下载后上传、转换后上传及仅 Wi-Fi。保存时会再次确认。切换服务器、账号或目录后需要重新启用。
+4. **单独传书**　在「我的书库」的更多菜单或多选工具栏中点「上传到 WebDAV」。要从子目录取书，点「从 WebDAV 导入」，选择书籍后点「导入所选」。书籍保存在下载目录的 `WebDAV` 子文件夹。单本上限 2 GiB。
+5. **管理任务**　在「同步记录」查看进度，暂停、继续、取消或重试失败项。至少 1 MiB 的文件在服务器能确认版本、长度并支持分段下载时可从断点继续。其他下载和中断的上传从头开始。
+
+启动同步会检查现有书库。上传范围中的原书也包括本地导入和关联的书籍。下载或转换完成后只检查新书。自动任务只补齐新增书籍，每次最多 50 本。开启「仅 Wi-Fi」后，无法确认连接类型时跳过自动任务，手动操作不受限制。上传会回读临时文件校验内容，首次上传会额外使用下载流量。
+
+同名文件内容一致时跳过，内容不同时加序号保留两份。界面显示最近 100 条任务，核对记录单独保存。「上次核对一致」只反映上次同步的结果和当前本地文件状态。一端删除书籍，另一端的副本会保留。账号和设置不会同步，阅读进度需在 Android 设备上手动上传和采用。
+
+#### 随书同步与托管目录
+
+桌面端在「设置 → 同步 → 同步偏好 → 随书同步」选择内容。首次配置默认勾选元数据和封面，现有配置沿用原选择。Markdown 和 JSONL 默认关闭。保存后对手动和自动传书都生效。传书时只带上已有的内容，不会自动运行 OCR、转换或导出。
+
+**连接成功却显示 0 本？** 如果原书直接放在所选目录，两端都关闭「使用托管目录」。如果原书在 `Books` 子目录内，两端都选它的父目录并开启托管模式。在手机上点「保存并同步」。Android 只切换托管模式时可沿用原密码。测试连接会显示当前目录的书籍数量，目录为空时也会检查另一种模式。
+
+| 选项 | 同步内容 |
+| --- | --- |
+| 元数据 | 书名、作者、出版社、年份、语言、ISBN。导入时只补全 WebDAV 入库书籍缺失的字段和用文件名代替的书名 |
+| 封面 | 本机可读取的封面，导入后可离线显示。不会为了上传封面访问原网站 |
+| Markdown、JSONL | 从书库单本导出的、未经修改的完整文件，每种格式选最近一次可核验的结果。旧版导出、分章 Markdown 和合并语料不参与 |
+
+**已有书籍如何补传**　先保存随书同步选项，点「查看差异」，选择「已核对一致」。按需选择「上传附属文件」或「导入附属文件」，再点「立即同步」。无法确认版本时，可从书库重新上传或从网盘重新导入这本书，程序会先核对原书。导入的附属文件保存在下载目录下的 `WebDAV/附属文件`，个人修改会保留。附属文件失败时可在同步记录点「重试」。
+
+**目录如何选择**　已有网盘书库可继续使用普通目录，书籍位置不变，附属文件放在 `.booknest`。新建多设备书库可以在连接设置中开启「使用托管目录」。两端请选择相同的父目录和模式。首次上传时按需创建 `Books`、`Metadata`、`Covers`、`Exports` 和 `.booknest`，原有文件不会自动迁移。切换目录或模式会重置同步偏好和当前队列，请先完成待处理任务。
+
+服务器提供剩余配额时，「测试连接」和「查看差异」会显示可用空间，空间不足会在对应文件上传前提示。已在本机自建 WsgiDAV 和局域网群晖 DS218+ 上验证基础读写、重名保护及续传。坚果云等其他服务仍需分别验证。
+
+**局域网 NAS**　使用局域网 IPv4 的 HTTPS 地址时，设置页会出现可选的「NAS 证书指纹」。证书验证正常时留空。如果 NAS 使用私有证书，请先通过可信的管理端独立核对 WebDAV 服务所用证书的 SHA-256 指纹，再填写指纹和应用密码。证书变化后连接会停止，需核实新证书并重新填写密码。切换指纹会重置同步偏好和队列。
+
+### 安卓版本
+
+[下载 Android 0.3.4 验证包](https://github.com/booknest/booknest/releases/download/v1.1.18/BookNest-0.3.4-android-validation.apk)。点「书库 → 本机 → ＋ 导入」可添加手机已有的电子书。点封面进入详情，可以打开阅读器、传书，或对 TXT 和 EPUB 使用纯文字阅读。
+
+| 本机书库 | 书籍详情 | 传书与导入确认 |
+| :---: | :---: | :---: |
+| <img src="docs/images/readme-android-covers.png" width="240" alt="Android 0.3.3 本机书库的封面视图，顶部可切换本机和云端"> | <img src="docs/images/readme-android-details.png" width="240" alt="来自 WebDAV 的 PDF 详情，包含阅读、传书和阅读进度入口"> | <img src="docs/images/readme-android-transfer.png" width="240" alt="Android 传书面板包含微信读书、Kindle 和 BOOX，微信读书显示已转交、待确认"> |
+
+1. **电脑上传**　在桌面「设置 → 同步」连接 WebDAV，开启随书同步的元数据和封面，再从书库上传书籍。已有书籍可按上文补传附属文件。
+2. **手机连接**　进入「书库 → 云端 → WebDAV 设置」，或从右上角齿轮进入「书库同步」。填写相同的 HTTPS 服务器和目录，核对托管模式，输入有读取权限的账号和应用密码。使用托管目录时选择 `Books` 的上一级目录。点「测试连接」，再点「保存并同步」。
+3. **按需阅读**　点云端页右上角刷新。默认只取清单、书目和封面。关闭「同步封面」可进一步节省流量。点书籍后选「下载到本机」，完成后可离线「打开阅读」，也可选「传书 → 传到 BOOX · 局域网」。
+4. **批量下载**　在「云端」点「多选」或长按封面，勾选书籍后点「下载所选」。可以先搜索或筛选，再点「全选」。已下载和队列中的书籍会自动跳过。断网或重启后，回到「下载」点「继续」。中断的单本会重新传输。
+5. **清理手机空间**　在书籍详情里点「删除本机文件」并确认，可删除应用下载的副本，电脑和网盘上的书会保留。「移除记录，保留文件」只移除书库记录。外部导入的文件仅支持移除记录。
+6. **手机上传**　在「本机」打开书籍详情，点「上传到 WebDAV」，核对目标后确认。上传需要写入权限，支持原书、基本书目和可用封面。遇到同名文件会核对内容，有差异时另存。随后可从桌面端「从 WebDAV 导入」取回。
+7. **换设备续读**　TXT 和 EPUB 可用「纯文字阅读」，本机会记住阅读位置。在「阅读进度」中点「读取网盘进度」，核对后选择「上传本机进度」。在另一台设备下载同一个文件，读取进度并点「采用网盘进度」。使用外部阅读器时可手动记录已读百分比、章节或页码。
+
+手机传书时，微信读书和 Kindle 由相应接收应用处理。在微信读书看到文件进入书架后，再回到 BookNest 点「确认已导入」。「已转交，待确认」表示文件已交给接收应用。BOOX 局域网传书使用阅读器上的 BOOXDrop。
+
+运行 Android 10 及以上系统的 BOOX 可安装同一验证包，按手机步骤连接 WebDAV。在「设置 → 显示模式」选择自动、普通或墨水屏。墨水屏模式启动后进入书库，TXT 和 EPUB 纯文字阅读支持「上一屏」「下一屏」和翻页键，BOOX 还提供「清屏」。音量键翻页需单独开启。
+
+断开 WebDAV 会清除连接和云端书目缓存，已下载文件、本机进度和网盘原件都会保留。 [Android 使用说明](docs/ANDROID_0.3.1.md) · [0.3.4 更新记录](https://github.com/booknest/booknest/releases/tag/v1.1.18)
+
+### 离线转换与导出
+
+从「我的书库」打开书籍详情并选择「转换…」，或进「转换与导出 → 选择本地文件…」处理书库外的文件。Windows x64 桌面包可断网执行以下功能。 [格式细节与验收](docs/CONVERSION_AI_MCP_DEVELOPMENT.md#普通电子书转换)
+
+| 输入 | 可以得到的结果 |
+| --- | --- |
+| TXT、EPUB | TXT 与 EPUB 互转。可重排 EPUB 可切换为横排或右起竖排，也可导出 A4 PDF 或 Kindle AZW3 |
+| FB2、MOBI、AZW3 | 普通 FB2 及无 DRM 的 MOBI、AZW3 转 EPUB |
+| PDF | 用文字层或内置 OCR 转 EPUB。支持繁体和日文右起竖排原件的阅读顺序。全书逐页保存，可对照原页、单页或多页重跑，以及中断后补跑缺失页 |
+| EPUB、TXT、FB2、已处理的 PDF | 可一次导出 Markdown 和带原文定位的 JSONL。EPUB、TXT、FB2 的 Markdown 支持按章拆分，PDF JSONL 保留原页码 |
+
+「批量语料导出」可对 2–20 本书做质量筛选、去重和按作品划分训练集与验证集。 [PDF 工作区](docs/CONVERSION_AI_MCP_DEVELOPMENT.md#pdf-逐页处理与双格式导出) · [批量语料导出](docs/CONVERSION_AI_MCP_DEVELOPMENT.md#多书批量语料导出)
+
+![扫描 PDF 的逐页结果，左侧为原页图像，右侧为整理后的 OCR 文字](docs/images/readme-pdf-pages.png)
+
+### PDF 的 AI 处理方式
+
+在「AI 配置 → 自定义 API」填写地址、模型和所需密钥，点「测试连接」通过后再保存。更换服务地址后请重新填写密钥。Ollama 的本机地址可填 `http://127.0.0.1:11434/v1`，模型名称须与本机已安装的模型一致。
+
+在「AI 配置 → PDF 默认处理方式」选择本地规则、本地小模型或自定义 API。新任务可以临时改选。选择自定义 API 时，对应书页文字会提交给你配置的模型服务。
+
+打开「AI 配置 → 本地语义模型」查看 `qwen35-08b-zlibrary-pdf-reflow`。Windows x64 桌面版在点击「下载模型」后获取约 812 MB 权重。安装并启用后，在横排扫描 PDF 转 EPUB 时可断网识别脚注、尾注和可配对的正文引用。启用状态会在重启后保留。 [模型用法与限制](docs/CONVERSION_AI_MCP_DEVELOPMENT.md#qwen35-08b-zlibrary-pdf-reflow-pdf-注释试用) · [模型发布与校验](https://github.com/booknest/zlibrary-no-models/releases/tag/v0.1.0-preview.2)
+
+![本地语义模型说明、下载体积和启用开关](docs/images/readme-local-model.png)
+
+### 传到阅读器和 CalibreNo
+
+- **Kindle**。在左侧「传书」页填写已授权的发件邮箱、SMTP 和 Kindle 收件地址。邮件支持 EPUB、PDF、TXT。转换得到的 AZW3 可通过 USB 复制到兼容设备。
+- **微信读书**。通过应用内登录窗口（网页模式为系统浏览器）扫码登录后发送 EPUB。在手机确认书已出现后，可在「最近传书记录」点「确认已导入」。
+- **BOOX**。电脑和阅读器在同一网络时，使用 BOOXDrop 显示的设备地址。也可打开相应的官方传书网页。
+- **阅星瞳**。在设备上打开「电脑传书」，电脑与设备接入同一 Wi-Fi 后填写设备地址（如 `http://192.168.1.50`，或默认的 `http://e-paper.local`），可选填设备上已存在的目标目录（默认根目录 `/`）。支持 EPUB 与 TXT，TXT 自动转为 UTF-8，发送后会重新读取设备目录确认文件已写入。
+- **CalibreNo**。第一次点「送到 CalibreNo」时手动选它的待整理目录。以后点击即发送，副本以原文件名保存。「发送记录」可查看待入库或已入库状态。
+
+![桌面传书设置，包含 Kindle 邮件传书、微信读书、BOOXDrop 与阅星瞳局域网传书](docs/images/readme-transfer-settings.png)
+
+### 设置与诊断
+
+「设置」使用左侧分类和右侧内容，集中管理账号与站点、下载、传书、外观、同步和诊断。「AI 配置」采用同样的布局。在宽窗口中，两页内容框向下延伸到页脚上方，较长的内容在右侧滚动。
+
+运行有问题时，可到「设置 → 诊断与本地数据」检查站点、浏览器会话和磁盘。关窗时若有任务运行，可选择继续后台处理或保存状态后退出。
+
+## 本地数据
+
+桌面版把会话、任务、设置及 PDF 逐页结果保存在系统应用数据目录的 `BookNest Local Library/live` 下。演示使用 `demo`。默认下载位置为系统下载文件夹下的 `Z-Library`。网页版使用项目内的 `.data/live` 和 `downloads/books`，服务仅监听回环地址。需要迁移旧记录时，可先退出旧程序，再用「设置 → 诊断与本地数据 → 本地文件与会话 → 导入旧版数据」。 [安全说明](SECURITY.md) · [维护与数据目录](docs/HANDOFF.md)
+
+## 开发与测试
+
+建议使用 Node.js 22+（推荐 24）和 npm。桌面端（`npm run desktop` / `npm run preview`）使用 Electron 内置 Chromium，不需要另装系统 Chrome；仅无 Electron 的网页模式回退 Playwright 时才会查找本机 Edge/Chrome。Windows x64 打包还需要 64 位 Python 3.11（用于 PDF OCR 运行时）及 `.local` 下的转换/语义模型运行时。macOS Apple Silicon 请在原生 arm64 环境打包。构建产物位于 `out/make/`。
+
+```sh
+npm ci
+npm run check
+npm test
+npm run release:check
+npm run test:desktop
+npm run desktop:make -- --arch=x64
+```
+
+macOS 将打包参数改成 `--arch=arm64`。桌面和浏览器验收使用隔离数据。 [贡献与截图复现](CONTRIBUTING.md) · [桌面开发](docs/DESKTOP_DEVELOPMENT.md) · [转换、AI 和 MCP 开发文档](docs/CONVERSION_AI_MCP_DEVELOPMENT.md) · [发布指南](docs/RELEASING.md)
+
+项目采用 [MIT 许可证](LICENSE)。代码来源与第三方组件见[许可说明](THIRD_PARTY_NOTICES.md)。 [问题反馈](https://github.com/booknest/booknest/issues)
