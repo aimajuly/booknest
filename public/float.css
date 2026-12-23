@@ -1,0 +1,213 @@
+/* BookNest 浮窗阅读
+   阅读页作为独立浮窗：手机大小的窗口（而非手机外壳），可拖动、可拖边角缩放、可置顶、可调底色与不透明度。
+   加载顺序：style.css → theme.css → motion.css → shell.css → booklists.css → settings.css → reader.css → float.css */
+
+:root {
+  --float-bg-rgb: 251 247 239;
+  --float-opacity: 0.88;
+  --float-x: 24px;
+  --float-y: 24px;
+  --float-w: 392px;
+  --float-h: 800px;
+  --float-ink: #2b2620;
+  --float-ink-muted: #5a5042;
+  --float-line: rgb(43 38 32 / 0.14);
+}
+html[data-float-tone="dark"] {
+  --float-ink: #f5f0e6;
+  --float-ink-muted: #cdc4b4;
+  --float-line: rgb(255 255 255 / 0.2);
+}
+
+#floatFrame[hidden] { display: none !important; }
+
+/* ---------- 浏览器预览 fallback：页内浮窗容器 ---------- */
+/* 打开浮窗时背景页变暗模糊：既突出浮窗，也让半透明窗口透出柔和背景而不是可读文字 */
+body.floating-mode { overflow: hidden; }
+body.floating-mode::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: radial-gradient(1200px 800px at 18% 16%, rgb(61 68 84 / 0.62) 0%, rgb(32 36 45 / 0.74) 48%, rgb(13 15 19 / 0.82) 100%);
+  backdrop-filter: blur(14px) saturate(1.05);
+}
+
+.float-window {
+  position: fixed;
+  z-index: 95;
+  left: var(--float-x, 24px);
+  top: var(--float-y, 24px);
+  width: var(--float-w, 392px);
+  height: var(--float-h, 800px);
+  display: flex;
+  border-radius: 12px;
+  background: rgb(var(--float-bg-rgb, 251 247 239));
+  border: 1px solid rgb(127 127 127 / 0.34);
+  box-shadow: 0 28px 70px -18px rgb(0 0 0 / 0.62), 0 0 0 1px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+  opacity: var(--float-opacity, 0.88);
+  transition: opacity 0.15s linear;
+}
+.float-window-app {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+/* 顶部细拖动手柄（仅悬停时显示小横条，避免占用阅读区） */
+.float-window-drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  z-index: 5;
+  cursor: grab;
+  touch-action: none;
+}
+.float-window-drag:active { cursor: grabbing; }
+.float-window-drag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 34px;
+  height: 4px;
+  margin-left: -17px;
+  border-radius: 999px;
+  background: rgb(127 127 127 / 0.6);
+  opacity: 0;
+  transition: opacity 0.15s linear;
+}
+.float-window:hover .float-window-drag::after { opacity: 0.6; }
+
+/* 四角缩放热区 */
+.float-resize {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  z-index: 6;
+  touch-action: none;
+}
+.float-resize[data-float-resize="nw"] { top: 0; left: 0; cursor: nwse-resize; }
+.float-resize[data-float-resize="ne"] { top: 0; right: 0; cursor: nesw-resize; }
+.float-resize[data-float-resize="sw"] { bottom: 0; left: 0; cursor: nesw-resize; }
+.float-resize[data-float-resize="se"] { bottom: 0; right: 0; cursor: nwse-resize; }
+.float-window:hover .float-resize[data-float-resize="se"]::after,
+.float-window:hover .float-resize[data-float-resize="sw"]::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid rgb(127 127 127 / 0.7);
+  border-bottom: 2px solid rgb(127 127 127 / 0.7);
+  border-radius: 0 0 3px 0;
+  pointer-events: none;
+}
+.float-window:hover .float-resize[data-float-resize="sw"]::after {
+  right: auto;
+  left: 3px;
+  border-right: 0;
+  border-left: 2px solid rgb(127 127 127 / 0.7);
+  border-radius: 0 0 0 3px;
+}
+
+/* ---------- 浮窗阅读页（?float=1，含 Electron 独立窗口与浏览器 fallback iframe）：只保留阅读器 ---------- */
+html[data-float-window="1"],
+html[data-float-window="1"] body { background: transparent !important; }
+html[data-float-window="1"] body { overflow: hidden !important; }
+html[data-float-window="1"] body > .sidebar,
+html[data-float-window="1"] body > .topbar,
+html[data-float-window="1"] body > main,
+html[data-float-window="1"] body > #sidebar-toggle,
+html[data-float-window="1"] body > #floatFrame,
+html[data-float-window="1"] body > .rail-layer,
+html[data-float-window="1"] body > .rail-scrim,
+html[data-float-window="1"] body > .command-menu,
+html[data-float-window="1"] body > .completion-popover,
+html[data-float-window="1"] body > dialog { display: none !important; }
+
+/* 阅读器铺满浮窗；主题底色与浮窗底色轻微融合，文字对比度保持稳定 */
+html[data-float-window="1"] #reader {
+  background: color-mix(in srgb, var(--reader-bg) 88%, rgb(var(--float-bg-rgb, 251 247 239)));
+}
+
+/* Electron 独立窗口：无边框窗口可通过阅读器顶栏拖动；按钮保持可点击 */
+html[data-float-window="1"]:not([data-float-embed="1"]) .reader-bar {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+html[data-float-window="1"]:not([data-float-embed="1"]) .reader-bar button,
+html[data-float-window="1"]:not([data-float-embed="1"]) .reader-bar input,
+html[data-float-window="1"]:not([data-float-embed="1"]) .reader-bar a {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+/* 沉浸模式下工具栏隐藏时，保留顶部细条用于拖动窗口 */
+html[data-float-window="1"]:not([data-float-embed="1"]) #reader[data-chrome="hidden"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  z-index: 13;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+/* 置顶按钮：仅浮窗中显示；默认隐藏于普通阅读器 */
+#reader-pin-toggle { display: none !important; }
+html[data-float-window="1"] #reader-pin-toggle { display: inline-flex !important; }
+html[data-float-window="1"] #reader-pin-toggle[aria-pressed="true"] .ui-icon { fill: currentColor; }
+
+/* 阅读器外观面板中的浮窗外观设置（底色 / 不透明度） */
+.reader-float-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+#reader .reader-appearance .reader-float-color {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 2px;
+  border: 2px solid var(--reader-line);
+  border-radius: 50%;
+  background: transparent;
+}
+#reader .reader-appearance .reader-float-color i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+#reader .reader-appearance .reader-float-color[data-float-color="#fbf7ef"] i { background: #fbf7ef; }
+#reader .reader-appearance .reader-float-color[data-float-color="#ffffff"] i { background: #ffffff; }
+#reader .reader-appearance .reader-float-color[data-float-color="#dff1e3"] i { background: #dff1e3; }
+#reader .reader-appearance .reader-float-color[data-float-color="#fbe8ef"] i { background: #fbe8ef; }
+#reader .reader-appearance .reader-float-color[data-float-color="#232733"] i { background: #232733; }
+#reader .reader-appearance .reader-float-color[aria-pressed="true"] {
+  border-color: var(--reader-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--reader-accent) 22%, transparent);
+}
+#reader .reader-appearance .reader-float-color-input {
+  width: 34px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--reader-line);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+#reader .reader-appearance .reader-float-opacity-row { gap: 8px; margin-top: 6px; }
+#reader .reader-appearance .reader-float-opacity-row input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--reader-accent); }
+#reader .reader-appearance .reader-float-opacity-row output {
+  width: 38px;
+  flex: none;
+  text-align: right;
+  color: var(--reader-fg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.reader-float-hint { margin: 8px 0 2px; color: var(--reader-muted); font-size: 11px; line-height: 1.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .float-window, .float-window-drag::after { transition: none !important; }
+}

@@ -1,0 +1,55 @@
+appId: com.booknest.desktop
+productName: BookNest
+copyright: Copyright © 2026 BookNest Local Library contributors
+directories:
+  output: out/nsis
+  buildResources: desktop
+electronDist: node_modules/electron/dist
+asar: true
+npmRebuild: false
+files:
+  - package.json
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
+  - desktop/**/*
+  - '!desktop/app-icon.ico'
+  - '!desktop/app-icon.icns'
+  - '!desktop/tray.png'
+  - src/**/*
+  - public/**/*
+extraResources:
+  - from: skills
+    to: skills
+  - from: .local/pdf-runtime/dist/pdf-ocr
+    to: pdf-ocr
+  - from: .local/llama-runtime/dist/llama-runtime
+    to: llama-runtime
+  - from: .local/kindle-runtime/dist/kindle-runtime
+    to: kindle-runtime
+  - from: .local/epub3-kindle-runtime/dist/epub3-kindle
+    to: epub3-kindle
+  - from: desktop/app-icon.ico
+    to: app-icon.ico
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: desktop/app-icon.ico
+  executableName: BookNest
+  artifactName: BookNest-${version}-windows-${arch}-setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: BookNest
+  uninstallDisplayName: BookNest ${version}
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  language: 2052
+  installerIcon: desktop/app-icon.ico
+  installerHeaderIcon: desktop/app-icon.ico
+  artifactName: BookNest-${version}-windows-${arch}-setup.${ext}

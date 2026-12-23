@@ -1,0 +1,107 @@
+{
+  "name": "booknest-local-library",
+  "version": "1.2.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "productName": "BookNest",
+  "author": "BookNest Local Library contributors",
+  "description": "BookNest ebook download manager and local library with offline conversion and MCP",
+  "homepage": "https://github.com/aimajuly/booknest#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aimajuly/booknest.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aimajuly/booknest/issues"
+  },
+  "main": "desktop/main.js",
+  "config": {
+    "forge": "./desktop/forge.config.cjs"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "start:background": "node scripts/start-background.mjs",
+    "stop:background": "node scripts/start-background.mjs --stop",
+    "demo": "node src/server.js --demo",
+    "preview": "node scripts/start-engine-preview.mjs",
+    "preview:demo": "node scripts/start-engine-preview.mjs --demo",
+    "desktop": "electron-forge start",
+    "desktop:demo": "electron-forge start -- --demo",
+    "desktop:package": "electron-forge package",
+    "desktop:make": "electron-forge make",
+    "test:desktop": "node scripts/check-desktop.mjs",
+    "test": "node scripts/test-unit.mjs",
+    "test:ui": "node scripts/check-ui.mjs",
+    "test:views": "node scripts/check-result-views.mjs",
+    "test:search": "node scripts/check-search-workspace.mjs",
+    "test:queue-controls": "node scripts/check-queue-controls.mjs",
+    "test:booklists": "node scripts/check-booklists.mjs",
+    "test:modules": "node scripts/check-modules.mjs",
+    "test:settings": "node scripts/check-settings.mjs",
+    "test:ux": "node scripts/check-ux.mjs",
+    "test:reader": "node scripts/check-reader.mjs",
+    "test:auto-convert": "node scripts/check-auto-convert.mjs",
+    "test:library-import-web": "node scripts/check-library-import-web.mjs",
+    "test:p0": "node scripts/check-p0.mjs",
+    "test:release": "node --test test/release.test.js",
+    "release:check": "node scripts/check-release.mjs",
+    "release:prepare": "node scripts/prepare-release.mjs",
+    "screenshots:public": "node scripts/capture-readme-screenshots.mjs",
+    "test:adapter": "node scripts/check-adapter.mjs",
+    "test:booklist": "node scripts/check-booklist.mjs && node scripts/check-booklist-pagination.mjs",
+    "test:download": "node scripts/check-browser-stream.mjs && node scripts/check-parallel-browser-stream.mjs",
+    "test:quota": "node scripts/check-download-limit.mjs",
+    "cleanup:duplicates": "node scripts/archive-identical-downloads.mjs",
+    "check": "node --check src/server.js && node --check src/provider.js && node --check src/browser-stream-download.js && node --check src/download-start.js && node --check src/queue.js && node --check src/existing-download.js && node --check src/browser-config.js && node --check src/download-link.js && node --check src/startup.js && node --check scripts/archive-identical-downloads.mjs && node --check public/app.js && node --check desktop/main.js && node --check desktop/preload.cjs && node --check desktop/forge.config.cjs && node --check scripts/check-desktop.mjs && node --check public/reader.js && node --check public/floating.js && node --check src/reader-content.js && node --check src/reader-state.js && node --check src/reader-export.js && node --check src/library-shelves.js && node --check public/library.js && node --check public/library-tools.js && node --check public/notes.js && node --check src/transfer-xteink.js && node --check src/library-upload-import.js && node --check src/library-watch.js && node --check public/library-watch.js && node --check scripts/check-reader.mjs && node --check scripts/check-auto-convert.mjs && node --check scripts/check-p0.mjs && node --check public/tts.js && node --check public/stats.js && node --check src/translate.js && node --check src/reading-stats.js && node --check scripts/check-reader-plus.mjs && node --check src/backup.js && node --check public/backup.js && node --check scripts/check-backup.mjs && node --check src/reading-assistant.js && node --check src/fulltext.js && node --check public/library-fulltext.js && node --check scripts/check-fulltext.mjs && node --check scripts/check-cbz.mjs && node --check src/opds.js && node --check public/opds.js && node --check scripts/check-opds.mjs && node --check src/electron-transfer.js && node --check desktop/site-engine.js && node --check scripts/check-library-cards.mjs && node --check scripts/check-p2.mjs && node --check scripts/check-a11y.mjs && node --check scripts/check-visual.mjs && node --check scripts/check-desktop-float.mjs && node --check public/pdf-reader.js && node --check test/pdf.test.js && node --check scripts/check-pdf.mjs && node --check scripts/sync-pdfjs-vendor.mjs && node --check test/cbr.test.js && node --check test/fixtures/rar.js && node --check scripts/check-cbr.mjs && node --check src/library-health.js && node --check public/library-health.js && node --check test/library-health.test.js && node --check src/appearance.js && node --check src/booklist-cache.js && node --check test/appearance.test.js && node --check test/prefs-sync.test.js && node --check test/booklist-cache.test.js && node --check scripts/check-health.mjs && node --check scripts/check-prefs-sync.mjs && node --check src/library-match.js && node --check public/themed-booklists.js",
+    "test:reader-plus": "node scripts/check-reader-plus.mjs",
+    "test:backup": "node scripts/check-backup.mjs",
+    "test:fulltext": "node scripts/check-fulltext.mjs",
+    "test:cbz": "node scripts/check-cbz.mjs",
+    "test:opds": "node scripts/check-opds.mjs",
+    "test:library-cards": "node scripts/check-library-cards.mjs",
+    "test:p2": "node scripts/check-p2.mjs",
+    "test:a11y": "node scripts/check-a11y.mjs",
+    "test:visual": "node scripts/check-visual.mjs",
+    "baseline:visual": "node scripts/check-visual.mjs --update",
+    "test:desktop-float": "node scripts/check-desktop-float.mjs",
+    "test:pdf": "node scripts/check-pdf.mjs",
+    "vendor:pdfjs": "node scripts/sync-pdfjs-vendor.mjs",
+    "test:cbr": "node scripts/check-cbr.mjs",
+    "test:health": "node scripts/check-health.mjs",
+    "test:prefs-sync": "node scripts/check-prefs-sync.mjs",
+    "desktop:nsis": "electron-builder --win nsis --x64 --config desktop/electron-builder.yml"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-serif-jp": "5.3.1",
+    "@fontsource-variable/noto-serif-tc": "5.3.1",
+    "@xmldom/xmldom": "0.9.12",
+    "electron-squirrel-startup": "1.0.1",
+    "jpeg-js": "0.4.4",
+    "node-unrar-js": "^2.0.2",
+    "nodemailer": "10.6.1",
+    "parse5": "8.0.1",
+    "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.58.0",
+    "pngjs": "7.0.0",
+    "yauzl": "3.4.0",
+    "yazl": "3.3.1"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "node-gyp": {
+      "tar": "8.0.2"
+    }
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "8.0.1",
+    "@electron-forge/maker-base": "8.0.1",
+    "@electron-forge/maker-squirrel": "8.0.1",
+    "@electron/asar": "4.3.2",
+    "debug": "4.4.3",
+    "electron": "45.4.1",
+    "electron-builder": "^26.18.0"
+  }
+}
